@@ -1,19 +1,38 @@
 import { Elysia, t } from 'elysia';
-import { verifyAdmin, createSession, validateSession, destroySession, changePassword } from '../services/auth';
+import { verifyAdmin, createSession, validateSession, destroySession, changePassword, isLockedOut, recordFailedAttempt, clearLoginAttempts } from '../services/auth';
+
+// Helper to get client IP
+function getClientIP(headers: Record<string, string | undefined>): string {
+    return headers['x-forwarded-for']?.split(',')[0]?.trim()
+        || headers['x-real-ip']
+        || 'unknown';
+}
 
 export const authRoutes = new Elysia({ prefix: '/api/auth' })
     .post(
         '/login',
-        async ({ body, cookie: { session }, set }) => {
-            const isValid = await verifyAdmin(body.password);
+        async ({ body, cookie: { session }, set, headers }) => {
+            const clientIP = getClientIP(headers);
 
-            if (!isValid) {
+            // Silently drop request if locked out (no detailed error to prevent enumeration)
+            if (isLockedOut(clientIP)) {
                 set.status = 401;
                 return { success: false, error: 'Invalid password' };
             }
 
+            const isValid = await verifyAdmin(body.password);
+
+            if (!isValid) {
+                recordFailedAttempt(clientIP);
+                set.status = 401;
+                return { success: false, error: 'Invalid password' };
+            }
+
+            // Clear failed attempts on successful login
+            clearLoginAttempts(clientIP);
+
             const token = createSession();
-            session.set({
+            session?.set({
                 value: token,
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
@@ -30,18 +49,19 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
             }),
         }
     )
+
     .post('/logout', async ({ cookie: { session } }) => {
-        const token = session.value;
-        if (token) {
+        const token = session?.value as string | undefined;
+        if (token && typeof token === 'string') {
             destroySession(token);
-            session.remove();
+            session?.remove();
         }
         return { success: true };
     })
     .get('/me', async ({ cookie: { session }, set }) => {
-        const token = session.value;
+        const token = session?.value as string | undefined;
 
-        if (!token || !validateSession(token)) {
+        if (!token || typeof token !== 'string' || !validateSession(token)) {
             set.status = 401;
             return { success: false, error: 'Not authenticated' };
         }
@@ -51,9 +71,9 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
     .post(
         '/change-password',
         async ({ body, cookie: { session }, set }) => {
-            const token = session.value;
+            const token = session?.value as string | undefined;
 
-            if (!token || !validateSession(token)) {
+            if (!token || typeof token !== 'string' || !validateSession(token)) {
                 set.status = 401;
                 return { success: false, error: 'Not authenticated' };
             }

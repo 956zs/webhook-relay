@@ -22,6 +22,13 @@ const app = new Elysia()
             credentials: true,
         })
     )
+    // Body size limit: 1MB (prevents memory exhaustion attacks)
+    .onParse(({ request }) => {
+        const contentLength = request.headers.get('content-length');
+        if (contentLength && parseInt(contentLength) > 1024 * 1024) {
+            throw new Error('Payload too large');
+        }
+    })
     // Health check
     .get('/health', () => ({ status: 'ok', timestamp: new Date().toISOString() }))
     // API routes

@@ -1,6 +1,7 @@
 import { db, schema } from '../db';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
+import { timingSafeEqual } from 'crypto';
 import type { EmbedConfig, DiscordWebhookPayload } from 'shared/types';
 
 const { endpoints, templates, logs } = schema;
@@ -26,9 +27,18 @@ export async function processWebhook(
         return { success: false, error: 'Endpoint is disabled' };
     }
 
-    // Verify secret token if configured
-    if (endpoint.secretToken && endpoint.secretToken !== secretToken) {
-        return { success: false, error: 'Invalid secret token' };
+    // Verify secret token if configured (using timing-safe comparison)
+    if (endpoint.secretToken) {
+        const expectedToken = Buffer.from(endpoint.secretToken);
+        const providedToken = Buffer.from(secretToken || '');
+
+        // Timing-safe comparison (prevents timing attacks)
+        const tokensMatch = expectedToken.length === providedToken.length &&
+            timingSafeEqual(expectedToken, providedToken);
+
+        if (!tokensMatch) {
+            return { success: false, error: 'Invalid secret token' };
+        }
     }
 
     const logId = nanoid();

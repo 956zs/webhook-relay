@@ -9,9 +9,31 @@ Transform any webhook to beautiful Discord embeds with a visual builder.
 - 🎨 **Visual Embed Builder** - Click-to-insert variables, live preview
 - 📊 **Dashboard** - Real-time stats and activity monitoring
 - 📜 **Logs** - Full history with retry functionality
-- 🔒 **Secure** - Single admin authentication, optional secret tokens
+- 🔒 **Secure** - Single admin authentication, optional secret tokens, login lockout protection
 
 ## Quick Start
+
+### Docker (Recommended)
+
+```bash
+# Pull and run
+docker run -d \
+  -p 3000:3000 \
+  -p 3001:3001 \
+  -v ./data:/app/data \
+  -e ADMIN_PASSWORD=your_secure_password \
+  n1cat956/webhook-relay:latest
+```
+
+Or using Docker Compose:
+
+```bash
+# Set admin password
+echo "ADMIN_PASSWORD=your_secure_password" > .env
+
+# Start
+docker compose up -d
+```
 
 ### Development
 
@@ -26,15 +48,9 @@ cd apps/api && bun dev
 cd apps/web && bun dev
 ```
 
-### Production (Docker)
-
-```bash
-docker-compose up -d
-```
-
 ## Usage
 
-1. **Login** with default password: `admin` (change it immediately!)
+1. **Login** - Use password from `ADMIN_PASSWORD` env var (or check console for generated password)
 2. **Create an Endpoint** with Capture Mode enabled
 3. **Copy the webhook URL** and configure your source service
 4. **Trigger a webhook** from your source (e.g., push to GitHub)
@@ -56,10 +72,18 @@ docker-compose up -d
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `ADMIN_PASSWORD` | (random) | Admin login password |
 | `PORT` | `3001` | API server port |
 | `CORS_ORIGIN` | `http://localhost:3000` | Allowed CORS origin |
 | `DATABASE_PATH` | `./data/webhook-relay.db` | SQLite database path |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | API URL for frontend |
+
+## Security Features
+
+- 🔐 Bcrypt password hashing
+- 🚫 Login lockout after 5 failed attempts (15 min)
+- 🛡️ Timing-safe secret token comparison
+- 📦 Request size limit (1MB)
+- 👤 Non-root container user
 
 ## Tech Stack
 
@@ -67,6 +91,11 @@ docker-compose up -d
 - **Frontend**: [Next.js 15](https://nextjs.org) + [Tailwind CSS](https://tailwindcss.com)
 - **Database**: SQLite + [Drizzle ORM](https://orm.drizzle.team)
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com)
+
+## Docker Images
+
+- Docker Hub: `n1cat956/webhook-relay:latest`
+- GitHub Container Registry: `ghcr.io/956zs/webhook-relay:latest`
 
 ## License
 

@@ -1,27 +1,19 @@
 FROM oven/bun:1 AS base
 
-# Install dependencies for API
-FROM base AS api-deps
+# Install all dependencies
+FROM base AS deps
 WORKDIR /app
+COPY package.json bun.lock* ./
 COPY apps/api/package.json ./apps/api/
-COPY packages/shared/package.json ./packages/shared/
-COPY package.json bun.lock* ./
-RUN cd apps/api && bun install --frozen-lockfile
-
-# Install dependencies for Web
-FROM base AS web-deps
-WORKDIR /app
 COPY apps/web/package.json ./apps/web/
-COPY package.json bun.lock* ./
-RUN cd apps/web && bun install --frozen-lockfile
+COPY packages/shared/package.json ./packages/shared/
+RUN bun install
 
 # Build Web
 FROM base AS web-builder
 WORKDIR /app
-COPY --from=web-deps /app/node_modules ./node_modules
-COPY --from=web-deps /app/apps/web/node_modules ./apps/web/node_modules
-COPY apps/web ./apps/web
-COPY packages/shared ./packages/shared
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN cd apps/web && bun run build
 
@@ -31,8 +23,14 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Copy API
-COPY --from=api-deps /app/apps/api/node_modules ./apps/api/node_modules
+# Create non-root user for security
+RUN groupadd --system --gid 1001 nodejs && \
+    useradd --system --uid 1001 --gid nodejs appuser
+
+# Copy dependencies
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy API source
 COPY apps/api ./apps/api
 COPY packages/shared ./packages/shared
 
@@ -41,8 +39,8 @@ COPY --from=web-builder /app/apps/web/.next/standalone ./apps/web
 COPY --from=web-builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=web-builder /app/apps/web/public ./apps/web/public
 
-# Create data directory
-RUN mkdir -p /app/data
+# Create data directory with correct permissions
+RUN mkdir -p /app/data && chown -R appuser:nodejs /app
 
 # Start script
 COPY <<EOF /app/start.sh
@@ -52,6 +50,9 @@ cd /app/apps/web && node server.js &
 wait
 EOF
 RUN chmod +x /app/start.sh
+
+# Switch to non-root user
+USER appuser
 
 EXPOSE 3000 3001
 

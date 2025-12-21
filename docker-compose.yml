@@ -1,5 +1,6 @@
 services:
   webhook-relay:
+    image: n1cat956/webhook-relay:latest
     build: .
     ports:
       - "3000:3000" # Web UI
@@ -10,4 +11,5 @@ services:
       - NODE_ENV=production
       - CORS_ORIGIN=http://localhost:3000
       - DATABASE_PATH=/app/data/webhook-relay.db
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}  # Set this in .env or generate random if not set
     restart: unless-stopped
