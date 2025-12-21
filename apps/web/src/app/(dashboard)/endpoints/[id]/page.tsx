@@ -1,0 +1,368 @@
+'use client';
+
+import { useEffect, useState, use } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { getEndpoint, updateEndpoint, getTemplates, createTemplate, type Endpoint, type Template } from '@/lib/api';
+import { toast } from 'sonner';
+import { JsonTreeViewer } from '@/components/json-tree-viewer';
+import { EmbedBuilder } from '@/components/embed-builder';
+import { EmbedPreview } from '@/components/embed-preview';
+
+interface EmbedConfig {
+    title?: string;
+    description?: string;
+    color?: number;
+    url?: string;
+    timestamp?: boolean;
+    footer?: { text?: string; iconUrl?: string };
+    thumbnail?: { url?: string };
+    image?: { url?: string };
+    author?: { name?: string; url?: string; iconUrl?: string };
+    fields?: Array<{ name: string; value: string; inline?: boolean }>;
+}
+
+export default function EndpointEditPage({ params }: { params: Promise<{ id: string }> }) {
+    const resolvedParams = use(params);
+    const router = useRouter();
+    const [endpoint, setEndpoint] = useState<Endpoint | null>(null);
+    const [templates, setTemplates] = useState<Template[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Form state
+    const [name, setName] = useState('');
+    const [slug, setSlug] = useState('');
+    const [discordWebhookUrl, setDiscordWebhookUrl] = useState('');
+    const [secretToken, setSecretToken] = useState('');
+    const [isActive, setIsActive] = useState(true);
+    const [captureMode, setCaptureMode] = useState(false);
+    const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+
+    // Embed builder state
+    const [embedConfig, setEmbedConfig] = useState<EmbedConfig>({});
+    const [samplePayload, setSamplePayload] = useState<Record<string, unknown>>({});
+    const [focusedField, setFocusedField] = useState<string | null>(null);
+
+    useEffect(() => {
+        loadData();
+    }, [resolvedParams.id]);
+
+    async function loadData() {
+        const [endpointRes, templatesRes] = await Promise.all([
+            getEndpoint(resolvedParams.id),
+            getTemplates(),
+        ]);
+
+        if (endpointRes.success && endpointRes.data) {
+            const ep = endpointRes.data;
+            setEndpoint(ep);
+            setName(ep.name);
+            setSlug(ep.slug);
+            setDiscordWebhookUrl(ep.discordWebhookUrl);
+            setSecretToken(ep.secretToken || '');
+            setIsActive(ep.isActive);
+            setCaptureMode(ep.captureMode);
+            setSelectedTemplateId(ep.templateId);
+
+            if (ep.capturedPayload) {
+                try {
+                    setSamplePayload(JSON.parse(ep.capturedPayload));
+                } catch {
+                    // ignore parse errors
+                }
+            }
+        }
+
+        if (templatesRes.success && templatesRes.data) {
+            setTemplates(templatesRes.data);
+
+            // Load template config if selected
+            if (endpointRes.data?.templateId) {
+                const template = templatesRes.data.find((t) => t.id === endpointRes.data!.templateId);
+                if (template) {
+                    try {
+                        setEmbedConfig(JSON.parse(template.embedConfig));
+                    } catch {
+                        // ignore parse errors
+                    }
+                }
+            }
+        }
+
+        setIsLoading(false);
+    }
+
+    async function handleSave() {
+        setIsSaving(true);
+
+        const res = await updateEndpoint(resolvedParams.id, {
+            name,
+            slug,
+            discordWebhookUrl,
+            secretToken: secretToken || null,
+            isActive,
+            captureMode,
+            templateId: selectedTemplateId,
+        });
+
+        if (res.success) {
+            toast.success('Endpoint saved!');
+        } else {
+            toast.error(res.error || 'Failed to save');
+        }
+        setIsSaving(false);
+    }
+
+    async function handleCreateTemplate() {
+        const templateName = prompt('Enter template name:');
+        if (!templateName) return;
+
+        const res = await createTemplate({
+            name: templateName,
+            description: 'Created for ' + name,
+            embedConfig: JSON.stringify(embedConfig),
+        });
+
+        if (res.success && res.data) {
+            toast.success('Template created!');
+            setSelectedTemplateId(res.data.id);
+            setCaptureMode(false);
+            setTemplates([...templates, res.data]);
+
+            // Save endpoint with new template
+            await updateEndpoint(resolvedParams.id, {
+                templateId: res.data.id,
+                captureMode: false,
+            });
+        } else {
+            toast.error(res.error || 'Failed to create template');
+        }
+    }
+
+    function handleVariableClick(path: string) {
+        const variable = `{{${path}}}`;
+        // This would insert the variable into the focused field
+        // For now, just copy to clipboard
+        navigator.clipboard.writeText(variable);
+        toast.success(`Copied ${variable} to clipboard`);
+    }
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center py-12">
+                <div className="animate-pulse text-purple-400">Loading...</div>
+            </div>
+        );
+    }
+
+    if (!endpoint) {
+        return (
+            <div className="text-center py-12">
+                <p className="text-red-400">Endpoint not found</p>
+                <Button variant="link" onClick={() => router.push('/endpoints')}>
+                    Back to Endpoints
+                </Button>
+            </div>
+        );
+    }
+
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+    return (
+        <div className="space-y-8">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold text-white">{endpoint.name}</h1>
+                    <p className="text-slate-400 mt-1 font-mono text-sm">
+                        {apiBase}/hook/{endpoint.slug}
+                    </p>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => router.push('/endpoints')}>
+                        Back
+                    </Button>
+                    <Button
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                    >
+                        {isSaving ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                </div>
+            </div>
+
+            <Tabs defaultValue={endpoint.capturedPayload ? 'template' : 'settings'} className="space-y-6">
+                <TabsList className="bg-slate-800/50">
+                    <TabsTrigger value="settings">Settings</TabsTrigger>
+                    <TabsTrigger value="template">
+                        Template Builder
+                        {endpoint.capturedPayload && captureMode && (
+                            <Badge className="ml-2 bg-yellow-500/20 text-yellow-400">Configure</Badge>
+                        )}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="settings" className="space-y-4">
+                    <Card className="border-slate-700/50 bg-slate-800/30">
+                        <CardHeader>
+                            <CardTitle className="text-white">Endpoint Settings</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="name">Name</Label>
+                                    <Input
+                                        id="name"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        className="bg-slate-800 border-slate-700"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="slug">Slug</Label>
+                                    <Input
+                                        id="slug"
+                                        value={slug}
+                                        onChange={(e) => setSlug(e.target.value)}
+                                        className="bg-slate-800 border-slate-700"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="discordWebhookUrl">Discord Webhook URL</Label>
+                                <Input
+                                    id="discordWebhookUrl"
+                                    value={discordWebhookUrl}
+                                    onChange={(e) => setDiscordWebhookUrl(e.target.value)}
+                                    className="bg-slate-800 border-slate-700"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="secretToken">Secret Token (optional)</Label>
+                                <Input
+                                    id="secretToken"
+                                    type="password"
+                                    placeholder="Leave empty to disable"
+                                    value={secretToken}
+                                    onChange={(e) => setSecretToken(e.target.value)}
+                                    className="bg-slate-800 border-slate-700"
+                                />
+                                <p className="text-xs text-slate-500">
+                                    If set, incoming requests must include X-Webhook-Secret header
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-4 pt-4">
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={isActive}
+                                        onChange={(e) => setIsActive(e.target.checked)}
+                                        className="rounded border-slate-700"
+                                    />
+                                    <span className="text-slate-300">Endpoint Active</span>
+                                </label>
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={captureMode}
+                                        onChange={(e) => setCaptureMode(e.target.checked)}
+                                        className="rounded border-slate-700"
+                                    />
+                                    <span className="text-slate-300">📷 Capture Mode</span>
+                                </label>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="template" className="space-y-4">
+                    {/* Captured Payload Notice */}
+                    {endpoint.capturedPayload && captureMode && (
+                        <Card className="border-yellow-500/50 bg-yellow-500/10">
+                            <CardContent className="py-4">
+                                <p className="text-yellow-400 font-medium">
+                                    📷 Payload captured! Configure your embed template below, then save to start forwarding.
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-6">
+                        {/* Left Panel: JSON Tree Viewer */}
+                        <Card className="border-slate-700/50 bg-slate-800/30">
+                            <CardHeader>
+                                <CardTitle className="text-white text-lg">Incoming Payload</CardTitle>
+                                <CardDescription>Click a property to copy its variable</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {Object.keys(samplePayload).length > 0 ? (
+                                    <JsonTreeViewer
+                                        data={samplePayload}
+                                        onPropertyClick={handleVariableClick}
+                                    />
+                                ) : (
+                                    <div className="text-center py-8">
+                                        <p className="text-slate-400">No sample payload</p>
+                                        <p className="text-slate-500 text-sm mt-1">
+                                            Paste a JSON sample or wait for capture mode to receive one
+                                        </p>
+                                        <textarea
+                                            className="mt-4 w-full h-32 bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-300 font-mono text-sm"
+                                            placeholder='{"example": "payload", "user": {"name": "test"}}'
+                                            onChange={(e) => {
+                                                try {
+                                                    setSamplePayload(JSON.parse(e.target.value));
+                                                } catch {
+                                                    // ignore
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Right Panel: Embed Builder & Preview */}
+                        <div className="space-y-4">
+                            <Card className="border-slate-700/50 bg-slate-800/30">
+                                <CardHeader>
+                                    <CardTitle className="text-white text-lg">Embed Builder</CardTitle>
+                                    <CardDescription>Configure your Discord embed</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <EmbedBuilder
+                                        config={embedConfig}
+                                        onChange={setEmbedConfig}
+                                        onFieldFocus={setFocusedField}
+                                    />
+                                </CardContent>
+                            </Card>
+
+                            <Card className="border-slate-700/50 bg-slate-800/30">
+                                <CardHeader>
+                                    <CardTitle className="text-white text-lg">Preview</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <EmbedPreview config={embedConfig} data={samplePayload} />
+                                </CardContent>
+                            </Card>
+
+                            <Button
+                                onClick={handleCreateTemplate}
+                                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                            >
+                                Save as New Template & Activate
+                            </Button>
+                        </div>
+                    </div>
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}

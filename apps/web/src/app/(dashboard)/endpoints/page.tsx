@@ -1,0 +1,227 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { getEndpoints, createEndpoint, deleteEndpoint, getTemplates, type Endpoint, type Template } from '@/lib/api';
+import { toast } from 'sonner';
+import Link from 'next/link';
+import { Plus, Camera, Pencil, Trash2, CheckCircle, XCircle, Database } from 'lucide-react';
+
+export default function EndpointsPage() {
+    const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
+    const [templates, setTemplates] = useState<Template[]>([]);
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [newEndpoint, setNewEndpoint] = useState({
+        name: '',
+        slug: '',
+        discordWebhookUrl: '',
+        captureMode: true,
+    });
+
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    async function loadData() {
+        const [endpointsRes, templatesRes] = await Promise.all([
+            getEndpoints(),
+            getTemplates(),
+        ]);
+        if (endpointsRes.success && endpointsRes.data) {
+            setEndpoints(endpointsRes.data);
+        }
+        if (templatesRes.success && templatesRes.data) {
+            setTemplates(templatesRes.data);
+        }
+    }
+
+    async function handleCreate() {
+        if (!newEndpoint.name || !newEndpoint.discordWebhookUrl) {
+            toast.error('Please fill in required fields');
+            return;
+        }
+
+        const res = await createEndpoint(newEndpoint);
+        if (res.success) {
+            toast.success('Endpoint created!');
+            setIsCreateOpen(false);
+            setNewEndpoint({ name: '', slug: '', discordWebhookUrl: '', captureMode: true });
+            loadData();
+        } else {
+            toast.error(res.error || 'Failed to create endpoint');
+        }
+    }
+
+    async function handleDelete(id: string) {
+        if (!confirm('Are you sure you want to delete this endpoint?')) return;
+
+        const res = await deleteEndpoint(id);
+        if (res.success) {
+            toast.success('Endpoint deleted');
+            loadData();
+        } else {
+            toast.error(res.error || 'Failed to delete');
+        }
+    }
+
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+    return (
+        <div className="space-y-8">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold text-white">Endpoints</h1>
+                    <p className="text-slate-400 mt-1">Manage your webhook endpoints</p>
+                </div>
+
+                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                    <DialogTrigger asChild>
+                        <Button className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
+                            <Plus className="w-4 h-4" />
+                            Create Endpoint
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="bg-slate-900 border-slate-700">
+                        <DialogHeader>
+                            <DialogTitle className="text-white">Create New Endpoint</DialogTitle>
+                            <DialogDescription className="text-slate-400">
+                                Create a new webhook endpoint to receive and transform webhooks.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 mt-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="name">Name *</Label>
+                                <Input
+                                    id="name"
+                                    placeholder="e.g., GitHub Push Events"
+                                    value={newEndpoint.name}
+                                    onChange={(e) => setNewEndpoint({ ...newEndpoint, name: e.target.value })}
+                                    className="bg-slate-800 border-slate-700"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="slug">Slug (optional)</Label>
+                                <Input
+                                    id="slug"
+                                    placeholder="e.g., github-push (auto-generated if empty)"
+                                    value={newEndpoint.slug}
+                                    onChange={(e) => setNewEndpoint({ ...newEndpoint, slug: e.target.value })}
+                                    className="bg-slate-800 border-slate-700"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="discordWebhookUrl">Discord Webhook URL *</Label>
+                                <Input
+                                    id="discordWebhookUrl"
+                                    placeholder="https://discord.com/api/webhooks/..."
+                                    value={newEndpoint.discordWebhookUrl}
+                                    onChange={(e) => setNewEndpoint({ ...newEndpoint, discordWebhookUrl: e.target.value })}
+                                    className="bg-slate-800 border-slate-700"
+                                />
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    id="captureMode"
+                                    checked={newEndpoint.captureMode}
+                                    onChange={(e) => setNewEndpoint({ ...newEndpoint, captureMode: e.target.checked })}
+                                    className="rounded border-slate-700"
+                                />
+                                <Label htmlFor="captureMode" className="text-sm text-slate-300 flex items-center gap-2">
+                                    <Camera className="w-4 h-4" />
+                                    Capture Mode (wait for first payload before configuring template)
+                                </Label>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-4">
+                                <Button variant="ghost" onClick={() => setIsCreateOpen(false)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={handleCreate} className="bg-purple-500 hover:bg-purple-600">
+                                    Create Endpoint
+                                </Button>
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+            {/* Endpoints List */}
+            <div className="grid gap-4">
+                {endpoints.length === 0 ? (
+                    <Card className="border-slate-700/50 bg-slate-800/30">
+                        <CardContent className="py-12 text-center">
+                            <p className="text-slate-400">No endpoints yet. Create your first one!</p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    endpoints.map((endpoint) => (
+                        <Card key={endpoint.id} className="border-slate-700/50 bg-slate-800/30 hover:bg-slate-800/50 transition-colors">
+                            <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex-1">
+                                        <div className="flex items-center gap-3">
+                                            <h3 className="text-lg font-semibold text-white">{endpoint.name}</h3>
+                                            {endpoint.isActive ? (
+                                                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 gap-1">
+                                                    <CheckCircle className="w-3 h-3" />
+                                                    Active
+                                                </Badge>
+                                            ) : (
+                                                <Badge className="bg-slate-500/20 text-slate-400 border-slate-500/30 gap-1">
+                                                    <XCircle className="w-3 h-3" />
+                                                    Inactive
+                                                </Badge>
+                                            )}
+                                            {endpoint.captureMode && (
+                                                <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 gap-1">
+                                                    <Camera className="w-3 h-3" />
+                                                    Capture Mode
+                                                </Badge>
+                                            )}
+                                            {endpoint.capturedPayload && (
+                                                <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 gap-1">
+                                                    <Database className="w-3 h-3" />
+                                                    Payload Captured
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        <p className="text-slate-400 text-sm mt-2 font-mono">
+                                            {apiBase}/hook/{endpoint.slug}
+                                        </p>
+                                        {endpoint.templateId && (
+                                            <p className="text-slate-500 text-sm mt-1">
+                                                Template: {templates.find((t) => t.id === endpoint.templateId)?.name || endpoint.templateId}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Link href={`/endpoints/${endpoint.id}`}>
+                                            <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:text-white gap-1.5">
+                                                <Pencil className="w-4 h-4" />
+                                                Edit
+                                            </Button>
+                                        </Link>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-red-400 hover:text-red-300 hover:bg-red-500/20 gap-1.5"
+                                            onClick={() => handleDelete(endpoint.id)}
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                            Delete
+                                        </Button>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))
+                )}
+            </div>
+        </div>
+    );
+}
