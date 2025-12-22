@@ -3,13 +3,12 @@ services:
     image: n1cat956/webhook-relay:latest
     build: .
     ports:
-      - "3000:3000" # Web UI
-      - "3001:3001" # API
+      - "${WEB_PORT:-3000}:3000"  # Only Web UI port needed now
     volumes:
-      - ./data:/app/data # Persist SQLite database
+      - ./data:/app/data  # Persist SQLite database
     environment:
       - NODE_ENV=production
-      - CORS_ORIGIN=http://localhost:3000
       - DATABASE_PATH=/app/data/webhook-relay.db
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}  # Set this in .env or generate random if not set
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - API_URL=http://localhost:3001  # Internal API URL for Next.js proxy
     restart: unless-stopped

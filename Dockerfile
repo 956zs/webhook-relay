@@ -23,10 +23,6 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Create non-root user for security
-RUN groupadd --system --gid 1001 nodejs && \
-    useradd --system --uid 1001 --gid nodejs appuser
-
 # Copy dependencies
 COPY --from=deps /app/node_modules ./node_modules
 
@@ -34,25 +30,22 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY apps/api ./apps/api
 COPY packages/shared ./packages/shared
 
-# Copy built Next.js app
-COPY --from=web-builder /app/apps/web/.next/standalone ./apps/web
+# Copy built Next.js app (standalone includes server.js at root)
+COPY --from=web-builder /app/apps/web/.next/standalone ./
 COPY --from=web-builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=web-builder /app/apps/web/public ./apps/web/public
 
-# Create data directory with correct permissions
-RUN mkdir -p /app/data && chown -R appuser:nodejs /app
+# Create data directory
+RUN mkdir -p /app/data
 
 # Start script
 COPY <<EOF /app/start.sh
 #!/bin/bash
-cd /app/apps/api && bun run src/index.ts &
-cd /app/apps/web && node server.js &
+cd /app && bun run apps/api/src/index.ts &
+cd /app && node apps/web/server.js &
 wait
 EOF
 RUN chmod +x /app/start.sh
-
-# Switch to non-root user
-USER appuser
 
 EXPOSE 3000 3001
 

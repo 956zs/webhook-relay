@@ -1,4 +1,5 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+// Use relative path - API calls go through Next.js rewrite to backend
+const API_BASE = '';
 
 interface ApiResponse<T> {
     success: boolean;
