@@ -46,6 +46,13 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     const [captureMode, setCaptureMode] = useState(false);
     const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
 
+    // Event-based template routing
+    const [eventTemplates, setEventTemplates] = useState<Record<string, string>>({});
+    const [ignoredEvents, setIgnoredEvents] = useState<string[]>([]);
+    const [newEventType, setNewEventType] = useState('');
+    const [newEventTemplateId, setNewEventTemplateId] = useState('');
+    const [newIgnoredEvent, setNewIgnoredEvent] = useState('');
+
     // Embed builder state
     const [embedConfig, setEmbedConfig] = useState<EmbedConfig>({});
     const [samplePayload, setSamplePayload] = useState<Record<string, unknown>>({});
@@ -71,6 +78,24 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
             setIsActive(ep.isActive);
             setCaptureMode(ep.captureMode);
             setSelectedTemplateId(ep.templateId);
+
+            // Parse event templates
+            if (ep.eventTemplates) {
+                try {
+                    setEventTemplates(JSON.parse(ep.eventTemplates));
+                } catch {
+                    // ignore parse errors
+                }
+            }
+
+            // Parse ignored events
+            if (ep.ignoredEvents) {
+                try {
+                    setIgnoredEvents(JSON.parse(ep.ignoredEvents));
+                } catch {
+                    // ignore parse errors
+                }
+            }
 
             if (ep.capturedPayload) {
                 try {
@@ -111,6 +136,8 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
             isActive,
             captureMode,
             templateId: selectedTemplateId,
+            eventTemplates: Object.keys(eventTemplates).length > 0 ? JSON.stringify(eventTemplates) : null,
+            ignoredEvents: ignoredEvents.length > 0 ? JSON.stringify(ignoredEvents) : null,
         });
 
         if (res.success) {
@@ -262,7 +289,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                 </p>
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="templateId">Template</Label>
+                                <Label htmlFor="templateId">Default Template</Label>
                                 <select
                                     id="templateId"
                                     value={selectedTemplateId || ''}
@@ -278,9 +305,127 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     ))}
                                 </select>
                                 <p className="text-xs text-slate-500">
-                                    Select a template to transform incoming webhooks before sending to Discord
+                                    Fallback template when no event-specific mapping is found
                                 </p>
                             </div>
+
+                            {/* Event-Template Mapping */}
+                            <div className="space-y-3 pt-4 border-t border-slate-700">
+                                <Label>Event-Specific Templates</Label>
+                                <p className="text-xs text-slate-500">
+                                    Map specific event types (from X-Webhook-Event header) to different templates
+                                </p>
+
+                                {Object.keys(eventTemplates).length > 0 && (
+                                    <div className="space-y-2">
+                                        {Object.entries(eventTemplates).map(([eventType, templateId]) => (
+                                            <div key={eventType} className="flex items-center gap-2 bg-slate-800/50 rounded-lg p-2">
+                                                <span className="text-sm text-purple-400 font-mono flex-1">{eventType}</span>
+                                                <span className="text-slate-500">→</span>
+                                                <span className="text-sm text-slate-300 flex-1">
+                                                    {templates.find(t => t.id === templateId)?.name || 'Unknown'}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const newMappings = { ...eventTemplates };
+                                                        delete newMappings[eventType];
+                                                        setEventTemplates(newMappings);
+                                                    }}
+                                                    className="text-red-400 hover:text-red-300 p-1"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="flex gap-2">
+                                    <Input
+                                        placeholder="Event type (e.g. POST_CREATE)"
+                                        value={newEventType}
+                                        onChange={(e) => setNewEventType(e.target.value)}
+                                        className="bg-slate-800 border-slate-700 flex-1"
+                                    />
+                                    <select
+                                        value={newEventTemplateId}
+                                        onChange={(e) => setNewEventTemplateId(e.target.value)}
+                                        className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300 flex-1"
+                                    >
+                                        <option value="">Select template</option>
+                                        {templates.map((template) => (
+                                            <option key={template.id} value={template.id}>
+                                                {template.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            if (newEventType && newEventTemplateId) {
+                                                setEventTemplates({ ...eventTemplates, [newEventType]: newEventTemplateId });
+                                                setNewEventType('');
+                                                setNewEventTemplateId('');
+                                            }
+                                        }}
+                                        className="border-purple-500/50 text-purple-400"
+                                    >
+                                        Add
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {/* Ignored Events */}
+                            <div className="space-y-3 pt-4 border-t border-slate-700">
+                                <Label>Ignored Events</Label>
+                                <p className="text-xs text-slate-500">
+                                    Events in this list will be silently ignored (not logged, not forwarded)
+                                </p>
+
+                                {ignoredEvents.length > 0 && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {ignoredEvents.map((event) => (
+                                            <span key={event} className="inline-flex items-center gap-1 bg-slate-700 rounded-full px-3 py-1 text-sm text-slate-300">
+                                                {event}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIgnoredEvents(ignoredEvents.filter(e => e !== event))}
+                                                    className="text-slate-400 hover:text-red-400"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="flex gap-2">
+                                    <Input
+                                        placeholder="Event type to ignore"
+                                        value={newIgnoredEvent}
+                                        onChange={(e) => setNewIgnoredEvent(e.target.value)}
+                                        className="bg-slate-800 border-slate-700"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            if (newIgnoredEvent && !ignoredEvents.includes(newIgnoredEvent)) {
+                                                setIgnoredEvents([...ignoredEvents, newIgnoredEvent]);
+                                                setNewIgnoredEvent('');
+                                            }
+                                        }}
+                                        className="border-slate-600"
+                                    >
+                                        Add
+                                    </Button>
+                                </div>
+                            </div>
+
                             <div className="flex items-center gap-4 pt-4">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <Checkbox
