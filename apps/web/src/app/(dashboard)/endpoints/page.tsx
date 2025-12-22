@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { getEndpoints, createEndpoint, deleteEndpoint, getTemplates, type Endpoint, type Template } from '@/lib/api';
 import { toast } from 'sonner';
@@ -126,14 +127,12 @@ export default function EndpointsPage() {
                                 />
                             </div>
                             <div className="flex items-center gap-2">
-                                <input
-                                    type="checkbox"
+                                <Checkbox
                                     id="captureMode"
                                     checked={newEndpoint.captureMode}
-                                    onChange={(e) => setNewEndpoint({ ...newEndpoint, captureMode: e.target.checked })}
-                                    className="rounded border-slate-700"
+                                    onCheckedChange={(checked) => setNewEndpoint({ ...newEndpoint, captureMode: checked === true })}
                                 />
-                                <Label htmlFor="captureMode" className="text-sm text-slate-300 flex items-center gap-2">
+                                <Label htmlFor="captureMode" className="text-sm text-slate-300 flex items-center gap-2 cursor-pointer">
                                     <Camera className="w-4 h-4" />
                                     Capture Mode (wait for first payload before configuring template)
                                 </Label>

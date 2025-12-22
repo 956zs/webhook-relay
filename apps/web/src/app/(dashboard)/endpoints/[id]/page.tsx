@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { getEndpoint, updateEndpoint, getTemplates, createTemplate, type Endpoint, type Template } from '@/lib/api';
+import { Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { JsonTreeViewer } from '@/components/json-tree-viewer';
 import { EmbedBuilder } from '@/components/embed-builder';
@@ -258,23 +260,22 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                 </p>
                             </div>
                             <div className="flex items-center gap-4 pt-4">
-                                <label className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox
                                         checked={isActive}
-                                        onChange={(e) => setIsActive(e.target.checked)}
-                                        className="rounded border-slate-700"
+                                        onCheckedChange={(checked) => setIsActive(checked === true)}
                                     />
                                     <span className="text-slate-300">Endpoint Active</span>
                                 </label>
-                                <label className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox
                                         checked={captureMode}
-                                        onChange={(e) => setCaptureMode(e.target.checked)}
-                                        className="rounded border-slate-700"
+                                        onCheckedChange={(checked) => setCaptureMode(checked === true)}
                                     />
-                                    <span className="text-slate-300">📷 Capture Mode</span>
+                                    <span className="text-slate-300 flex items-center gap-1.5">
+                                        <Camera className="w-4 h-4" />
+                                        Capture Mode
+                                    </span>
                                 </label>
                             </div>
                         </CardContent>
@@ -286,8 +287,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                     {endpoint.capturedPayload && captureMode && (
                         <Card className="border-yellow-500/50 bg-yellow-500/10">
                             <CardContent className="py-4">
-                                <p className="text-yellow-400 font-medium">
-                                    📷 Payload captured! Configure your embed template below, then save to start forwarding.
+                                <p className="text-yellow-400 font-medium flex items-center gap-2">
+                                    <Camera className="w-5 h-5" />
+                                    Payload captured! Configure your embed template below, then save to start forwarding.
                                 </p>
                             </CardContent>
                         </Card>

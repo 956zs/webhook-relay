@@ -12,7 +12,8 @@ const { endpoints, templates, logs } = schema;
 export async function processWebhook(
     slug: string,
     payload: unknown,
-    secretToken?: string
+    secretToken?: string,
+    headers?: Record<string, string>
 ): Promise<{ success: boolean; error?: string; logId?: string }> {
     // Find the endpoint
     const endpoint = await db.query.endpoints.findFirst({
@@ -41,8 +42,24 @@ export async function processWebhook(
         }
     }
 
+    // Get event type from headers (e.g., X-Webhook-Event from Mix Space)
+    const eventType = headers?.['x-webhook-event'] || headers?.['X-Webhook-Event'];
+
+    // Check if this event should be ignored
+    if (eventType && endpoint.ignoredEvents) {
+        try {
+            const ignoredEvents: string[] = JSON.parse(endpoint.ignoredEvents);
+            if (ignoredEvents.includes(eventType)) {
+                return { success: true, logId: undefined }; // Silently ignore
+            }
+        } catch {
+            // Invalid JSON, ignore the filter
+        }
+    }
+
     const logId = nanoid();
     const requestBody = JSON.stringify(payload);
+    const requestHeaders = headers ? JSON.stringify(headers) : null;
 
     // If in capture mode, save the payload and don't forward
     if (endpoint.captureMode) {
@@ -50,6 +67,7 @@ export async function processWebhook(
             id: logId,
             endpointId: endpoint.id,
             requestBody,
+            requestHeaders,
             status: 'captured',
         });
 
@@ -65,30 +83,45 @@ export async function processWebhook(
         return { success: true, logId };
     }
 
+    // Determine which template to use based on event type
+    let templateId = endpoint.templateId;
+
+    if (eventType && endpoint.eventTemplates) {
+        try {
+            const eventTemplates: Record<string, string> = JSON.parse(endpoint.eventTemplates);
+            if (eventTemplates[eventType]) {
+                templateId = eventTemplates[eventType];
+            }
+        } catch {
+            // Invalid JSON, use default template
+        }
+    }
+
     // If no template configured, use raw passthrough
-    if (!endpoint.templateId) {
-        return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody);
+    if (!templateId) {
+        return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody, requestHeaders);
     }
 
     // Load template and transform
     const template = await db.query.templates.findFirst({
-        where: eq(templates.id, endpoint.templateId),
+        where: eq(templates.id, templateId),
     });
 
     if (!template) {
-        return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody);
+        return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody, requestHeaders);
     }
 
     try {
         const embedConfig: EmbedConfig = JSON.parse(template.embedConfig);
         const discordPayload = transformPayload(payload as Record<string, unknown>, embedConfig);
-        return await sendToDiscord(endpoint.discordWebhookUrl, discordPayload, logId, endpoint.id, requestBody);
+        return await sendToDiscord(endpoint.discordWebhookUrl, discordPayload, logId, endpoint.id, requestBody, requestHeaders);
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Transform failed';
         await db.insert(logs).values({
             id: logId,
             endpointId: endpoint.id,
             requestBody,
+            requestHeaders,
             status: 'failed',
             errorMessage,
         });
@@ -104,7 +137,8 @@ async function sendToDiscord(
     payload: unknown,
     logId: string,
     endpointId: string,
-    requestBody: string
+    requestBody: string,
+    requestHeaders: string | null
 ): Promise<{ success: boolean; error?: string; logId: string }> {
     try {
         const response = await fetch(webhookUrl, {
@@ -120,6 +154,7 @@ async function sendToDiscord(
                 id: logId,
                 endpointId,
                 requestBody,
+                requestHeaders,
                 transformedPayload,
                 status: 'success',
                 responseStatus: response.status,
@@ -131,6 +166,7 @@ async function sendToDiscord(
                 id: logId,
                 endpointId,
                 requestBody,
+                requestHeaders,
                 transformedPayload,
                 status: 'failed',
                 errorMessage: errorText,
@@ -144,6 +180,7 @@ async function sendToDiscord(
             id: logId,
             endpointId,
             requestBody,
+            requestHeaders,
             status: 'failed',
             errorMessage,
         });

@@ -64,6 +64,8 @@ export interface Endpoint {
     isActive: boolean;
     captureMode: boolean;
     capturedPayload: string | null;
+    eventTemplates: string | null;  // JSON: {"POST_CREATE": "template-id", ...}
+    ignoredEvents: string | null;   // JSON array: ["POST_DELETE", "health_check"]
     createdAt: string;
     updatedAt: string;
 }
@@ -135,6 +137,7 @@ export interface Log {
     id: string;
     endpointId: string;
     requestBody: string;
+    requestHeaders: string | null;
     transformedPayload: string | null;
     status: 'success' | 'failed' | 'pending' | 'captured';
     errorMessage: string | null;

@@ -6,8 +6,8 @@ import { sql } from 'drizzle-orm';
  * Using raw SQL for simplicity instead of drizzle-kit migrations
  */
 export async function initializeDatabase(): Promise<void> {
-    // Create tables if they don't exist
-    db.run(sql`
+  // Create tables if they don't exist
+  db.run(sql`
     CREATE TABLE IF NOT EXISTS templates (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -18,7 +18,7 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
-    db.run(sql`
+  db.run(sql`
     CREATE TABLE IF NOT EXISTS endpoints (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -34,7 +34,7 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
-    db.run(sql`
+  db.run(sql`
     CREATE TABLE IF NOT EXISTS logs (
       id TEXT PRIMARY KEY,
       endpoint_id TEXT NOT NULL REFERENCES endpoints(id) ON DELETE CASCADE,
@@ -47,18 +47,31 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
-    db.run(sql`
+  db.run(sql`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )
   `);
 
-    // Create indexes
-    db.run(sql`CREATE INDEX IF NOT EXISTS idx_endpoints_slug ON endpoints(slug)`);
-    db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_endpoint_id ON logs(endpoint_id)`);
-    db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_created_at ON logs(created_at)`);
-    db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_status ON logs(status)`);
+  // Create indexes
+  db.run(sql`CREATE INDEX IF NOT EXISTS idx_endpoints_slug ON endpoints(slug)`);
+  db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_endpoint_id ON logs(endpoint_id)`);
+  db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_created_at ON logs(created_at)`);
+  db.run(sql`CREATE INDEX IF NOT EXISTS idx_logs_status ON logs(status)`);
 
-    console.log('✅ Database initialized');
+  // Add new columns if they don't exist (migrations)
+  try {
+    db.run(sql`ALTER TABLE endpoints ADD COLUMN event_templates TEXT`);
+  } catch { /* Column already exists */ }
+
+  try {
+    db.run(sql`ALTER TABLE endpoints ADD COLUMN ignored_events TEXT`);
+  } catch { /* Column already exists */ }
+
+  try {
+    db.run(sql`ALTER TABLE logs ADD COLUMN request_headers TEXT`);
+  } catch { /* Column already exists */ }
+
+  console.log('✅ Database initialized');
 }

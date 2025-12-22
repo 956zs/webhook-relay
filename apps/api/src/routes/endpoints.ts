@@ -9,7 +9,7 @@ const { endpoints, templates } = schema;
 // Middleware to check authentication
 const requireAuth = new Elysia()
     .derive(({ cookie: { session }, set }) => {
-        const token = session.value;
+        const token = session?.value as string | undefined;
         if (!token || !validateSession(token)) {
             set.status = 401;
             return { isAuthenticated: false };
@@ -58,6 +58,8 @@ export const endpointRoutes = new Elysia({ prefix: '/api/endpoints' })
                 secretToken: body.secretToken || null,
                 isActive: body.isActive ?? true,
                 captureMode: body.captureMode ?? false,
+                eventTemplates: body.eventTemplates || null,
+                ignoredEvents: body.ignoredEvents || null,
             });
 
             const created = await db.query.endpoints.findFirst({
@@ -75,6 +77,8 @@ export const endpointRoutes = new Elysia({ prefix: '/api/endpoints' })
                 secretToken: t.Optional(t.String()),
                 isActive: t.Optional(t.Boolean()),
                 captureMode: t.Optional(t.Boolean()),
+                eventTemplates: t.Optional(t.Union([t.String(), t.Null()])),
+                ignoredEvents: t.Optional(t.Union([t.String(), t.Null()])),
             }),
         }
     )
@@ -114,6 +118,8 @@ export const endpointRoutes = new Elysia({ prefix: '/api/endpoints' })
                 isActive: t.Optional(t.Boolean()),
                 captureMode: t.Optional(t.Boolean()),
                 capturedPayload: t.Optional(t.Union([t.String(), t.Null()])),
+                eventTemplates: t.Optional(t.Union([t.String(), t.Null()])),
+                ignoredEvents: t.Optional(t.Union([t.String(), t.Null()])),
             }),
         }
     )

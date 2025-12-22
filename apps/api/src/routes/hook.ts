@@ -5,10 +5,19 @@ export const hookRoutes = new Elysia({ prefix: '/hook' })
     .post('/:slug', async ({ params, body, headers, set }) => {
         const secretToken = headers['x-webhook-secret'] || headers['authorization'];
 
+        // Convert headers to plain object for processWebhook
+        const headersObj: Record<string, string> = {};
+        for (const [key, value] of Object.entries(headers)) {
+            if (typeof value === 'string') {
+                headersObj[key] = value;
+            }
+        }
+
         const result = await processWebhook(
             params.slug,
             body,
-            secretToken?.replace('Bearer ', '')
+            secretToken?.replace('Bearer ', ''),
+            headersObj
         );
 
         if (!result.success) {

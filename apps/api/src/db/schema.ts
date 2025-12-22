@@ -11,6 +11,9 @@ export const endpoints = sqliteTable('endpoints', {
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     captureMode: integer('capture_mode', { mode: 'boolean' }).notNull().default(false),
     capturedPayload: text('captured_payload'), // JSON string of first captured payload
+    // Event-based template routing
+    eventTemplates: text('event_templates'), // JSON: {"POST_CREATE": "template-id", ...}
+    ignoredEvents: text('ignored_events'), // JSON array: ["POST_DELETE", "health_check"]
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
     updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 });
@@ -30,6 +33,7 @@ export const logs = sqliteTable('logs', {
     id: text('id').primaryKey(),
     endpointId: text('endpoint_id').notNull().references(() => endpoints.id, { onDelete: 'cascade' }),
     requestBody: text('request_body').notNull(), // JSON string
+    requestHeaders: text('request_headers'), // JSON string of incoming headers
     transformedPayload: text('transformed_payload'), // JSON string
     status: text('status', { enum: ['success', 'failed', 'pending', 'captured'] }).notNull(),
     errorMessage: text('error_message'),
