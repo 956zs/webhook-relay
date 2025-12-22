@@ -69,7 +69,8 @@ export default function EndpointsPage() {
         }
     }
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    // Use current origin for webhook URLs (works with any reverse proxy/tunnel)
+    const apiBase = typeof window !== 'undefined' ? window.location.origin : '';
 
     return (
         <div className="space-y-8">

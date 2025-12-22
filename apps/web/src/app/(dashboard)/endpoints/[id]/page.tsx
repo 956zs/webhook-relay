@@ -172,7 +172,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
         );
     }
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    const apiBase = typeof window !== 'undefined' ? window.location.origin : '';
 
     return (
         <div className="space-y-8">
