@@ -79,18 +79,19 @@ export default function EndpointsPage() {
     }
 
     return (
-        <div className="space-y-8">
-            <div className="flex items-center justify-between">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-white">Endpoints</h1>
-                    <p className="text-slate-400 mt-1">Manage your webhook endpoints</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Endpoints</h1>
+                    <p className="text-slate-400 mt-1 text-sm">Manage your webhook endpoints</p>
                 </div>
 
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                     <DialogTrigger asChild>
-                        <Button className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
+                        <Button size="sm" className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
                             <Plus className="w-4 h-4" />
-                            Create Endpoint
+                            <span className="hidden sm:inline">Create Endpoint</span>
+                            <span className="sm:hidden">Create</span>
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="bg-slate-900 border-slate-700">

@@ -60,7 +60,7 @@ export default function DashboardLayout({
     ];
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 overflow-x-hidden">
             {/* Mobile Header */}
             <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-slate-900/95 backdrop-blur-xl border-b border-slate-700/50 z-50 flex items-center justify-between px-4">
                 <h1 className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
@@ -115,7 +115,7 @@ export default function DashboardLayout({
             </aside>
 
             {/* Main content */}
-            <main className="lg:ml-64 pt-14 lg:pt-0 p-4 lg:p-8 pb-20 lg:pb-8">
+            <main className="lg:ml-64 pt-14 lg:pt-6 p-4 lg:p-8 pb-20 lg:pb-8">
                 {children}
             </main>
 
