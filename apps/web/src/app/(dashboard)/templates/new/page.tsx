@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { createTemplate } from '@/lib/api';
+import { generateTemplateWithAI } from '@/lib/ai-generate';
 import { toast } from 'sonner';
-import { ArrowLeft, Sparkles, Save } from 'lucide-react';
+import { ArrowLeft, Sparkles, Save, Loader2 } from 'lucide-react';
 import { JsonTreeViewer } from '@/components/json-tree-viewer';
 import { EmbedBuilder } from '@/components/embed-builder';
 import { EmbedPreview } from '@/components/embed-preview';
@@ -31,6 +32,7 @@ interface EmbedConfig {
 export default function NewTemplatePage() {
     const router = useRouter();
     const [isSaving, setIsSaving] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
 
     // Form state
     const [name, setName] = useState('');
@@ -80,6 +82,29 @@ export default function NewTemplatePage() {
         setIsSaving(false);
     }
 
+    async function handleAIGenerate() {
+        if (Object.keys(samplePayload).length === 0) {
+            toast.error('Please add a sample payload first');
+            return;
+        }
+
+        const apiKey = localStorage.getItem('ai_api_key');
+        if (!apiKey) {
+            toast.error('Please configure your AI API key in Settings');
+            return;
+        }
+
+        setIsGenerating(true);
+        try {
+            const generated = await generateTemplateWithAI(samplePayload);
+            setEmbedConfig(generated);
+            toast.success('Template generated successfully!');
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to generate template');
+        }
+        setIsGenerating(false);
+    }
+
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between">
@@ -97,11 +122,16 @@ export default function NewTemplatePage() {
                 <div className="flex gap-2">
                     <Button
                         variant="outline"
-                        className="gap-2 border-purple-500/50 text-purple-400"
-                        disabled
+                        className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                        onClick={handleAIGenerate}
+                        disabled={isGenerating}
                     >
-                        <Sparkles className="w-4 h-4" />
-                        AI Generate (Coming Soon)
+                        {isGenerating ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Sparkles className="w-4 h-4" />
+                        )}
+                        {isGenerating ? 'Generating...' : 'AI Generate'}
                     </Button>
                     <Button
                         onClick={handleSave}

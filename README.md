@@ -6,9 +6,14 @@ Transform any webhook to beautiful Discord embeds with a visual builder.
 
 - 🔗 **Universal Webhook Receiver** - Accept webhooks from any source
 - 📷 **Capture Mode** - Automatically learn payload structure from first request
-- 🎨 **Visual Embed Builder** - Click-to-insert variables, live preview
+- 🎨 **Visual Embed Builder** - Full Discord embed support with live preview
+  - Title, Description, Author, Footer, Fields
+  - Thumbnail & Image URLs
+  - Color picker with presets
+  - Click-to-insert variable syntax `{{path.to.value}}`
+- 🤖 **AI Template Generation** - Auto-generate embed configs using GPT or Gemini
 - 📊 **Dashboard** - Real-time stats and activity monitoring
-- 📜 **Logs** - Full history with retry functionality
+- 📜 **Logs** - Full history with retry functionality, load samples from logs
 - 🔒 **Secure** - Single admin authentication, optional secret tokens, login lockout protection
 
 ## Quick Start
@@ -62,7 +67,24 @@ cd apps/web && bun dev
 3. **Copy the webhook URL** and configure your source service
 4. **Trigger a webhook** from your source (e.g., push to GitHub)
 5. **Configure the Template** using the visual builder
+   - Or use **AI Generate** to auto-create based on payload
+   - Load sample payloads from logs with **Load from Logs**
 6. **Save and activate** - webhooks will now forward to Discord!
+
+## AI Template Generation
+
+Generate Discord embed templates automatically using AI:
+
+1. Go to **Settings** → Configure AI Provider (OpenAI or Gemini)
+2. Enter your API Key (stored locally in browser, never sent to server)
+3. Optionally set custom Base URL for proxies/self-hosted models
+4. In **Templates** → Click **AI Generate** with a sample payload
+5. AI will analyze the payload and create an optimal embed config
+
+Supports:
+- OpenAI API (GPT-4o-mini, or any compatible endpoint)
+- Google Gemini API
+- Custom models and endpoints
 
 ## API Endpoints
 
@@ -91,13 +113,14 @@ cd apps/web && bun dev
 - 🛡️ Timing-safe secret token comparison
 - 📦 Request size limit (1MB)
 - 👤 Non-root container user
+- 🔑 AI API keys stored client-side only
 
 ## Tech Stack
 
 - **Backend**: [Bun](https://bun.sh) + [ElysiaJS](https://elysiajs.com)
 - **Frontend**: [Next.js 15](https://nextjs.org) + [Tailwind CSS](https://tailwindcss.com)
 - **Database**: SQLite + [Drizzle ORM](https://orm.drizzle.team)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com)
+- **UI Components**: [shadcn/ui](https://ui.shadcn.com) + [Radix UI](https://radix-ui.com)
 
 ## Docker Images
 

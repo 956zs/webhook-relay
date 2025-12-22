@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { getTemplate, updateTemplate, type Template } from '@/lib/api';
+import { generateTemplateWithAI } from '@/lib/ai-generate';
 import { toast } from 'sonner';
 import { ArrowLeft, Sparkles, Save, Loader2 } from 'lucide-react';
 import { JsonTreeViewer } from '@/components/json-tree-viewer';
@@ -34,6 +35,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
     const [template, setTemplate] = useState<Template | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
 
     // Form state
     const [name, setName] = useState('');
@@ -100,6 +102,29 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
         setIsSaving(false);
     }
 
+    async function handleAIGenerate() {
+        if (Object.keys(samplePayload).length === 0) {
+            toast.error('Please add a sample payload first');
+            return;
+        }
+
+        const apiKey = localStorage.getItem('ai_api_key');
+        if (!apiKey) {
+            toast.error('Please configure your AI API key in Settings');
+            return;
+        }
+
+        setIsGenerating(true);
+        try {
+            const generated = await generateTemplateWithAI(samplePayload);
+            setEmbedConfig(generated);
+            toast.success('Template generated successfully!');
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to generate template');
+        }
+        setIsGenerating(false);
+    }
+
     if (isLoading) {
         return (
             <div className="flex items-center justify-center py-12">
@@ -127,11 +152,16 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                 <div className="flex gap-2">
                     <Button
                         variant="outline"
-                        className="gap-2 border-purple-500/50 text-purple-400"
-                        disabled
+                        className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                        onClick={handleAIGenerate}
+                        disabled={isGenerating || template.isBuiltin}
                     >
-                        <Sparkles className="w-4 h-4" />
-                        AI Generate (Coming Soon)
+                        {isGenerating ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Sparkles className="w-4 h-4" />
+                        )}
+                        {isGenerating ? 'Generating...' : 'AI Generate'}
                     </Button>
                     <Button
                         onClick={handleSave}
