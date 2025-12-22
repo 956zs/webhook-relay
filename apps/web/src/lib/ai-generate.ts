@@ -54,11 +54,13 @@ export async function generateTemplateWithAI(
         throw new Error('Please configure your AI API key in Settings');
     }
 
-    const userPrompt = `Generate a Discord embed template for this ${eventType ? `${eventType} ` : ''}webhook payload:
-
+    const eventTypeInfo = eventType ? `\nEvent Type: ${eventType}\n` : '';
+    const userPrompt = `Generate a Discord embed template for this webhook payload.
+${eventTypeInfo}
+Payload:
 ${JSON.stringify(payload, null, 2)}
 
-Analyze the structure and create a beautiful embed that shows the most relevant information.`;
+Analyze the structure and create a beautiful embed that shows the most relevant information.${eventType ? ` This is a ${eventType} event, so tailor the embed accordingly.` : ''}`;
 
     const fullPrompt = SYSTEM_PROMPT + '\n\n' + userPrompt;
 

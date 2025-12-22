@@ -261,6 +261,26 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     If set, incoming requests must include X-Webhook-Secret header
                                 </p>
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="templateId">Template</Label>
+                                <select
+                                    id="templateId"
+                                    value={selectedTemplateId || ''}
+                                    onChange={(e) => setSelectedTemplateId(e.target.value || null)}
+                                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                                >
+                                    <option value="">No Template (passthrough)</option>
+                                    {templates.map((template) => (
+                                        <option key={template.id} value={template.id}>
+                                            {template.name}
+                                            {template.eventType ? ` (${template.eventType})` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-xs text-slate-500">
+                                    Select a template to transform incoming webhooks before sending to Discord
+                                </p>
+                            </div>
                             <div className="flex items-center gap-4 pt-4">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <Checkbox
