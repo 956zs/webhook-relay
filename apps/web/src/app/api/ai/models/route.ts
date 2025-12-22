@@ -70,7 +70,14 @@ async function fetchOpenAIModels(apiKey: string, customBaseUrl: string) {
 }
 
 async function fetchGeminiModels(apiKey: string, customBaseUrl: string) {
-    const baseUrl = (customBaseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+    let baseUrl = (customBaseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+
+    // Auto-append /v1beta if base URL doesn't contain version path
+    if (customBaseUrl && !baseUrl.includes('/v1beta') && !baseUrl.includes('/v1/')) {
+        baseUrl = `${baseUrl}/v1beta`;
+        console.log('[AI Proxy] Auto-appended /v1beta to base URL');
+    }
+
     const endpoint = `${baseUrl}/models?key=${apiKey}`;
 
     console.log('[AI Proxy] Gemini models endpoint:', endpoint.replace(apiKey, '***'));
