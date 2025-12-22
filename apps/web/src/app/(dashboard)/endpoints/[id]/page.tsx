@@ -335,59 +335,58 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                             {/* Event-Template Mapping */}
                             <div className="space-y-4 pt-4 border-t border-slate-700">
                                 <div>
-                                    <Label className="text-base">事件路由 (Event Routing)</Label>
+                                    <Label className="text-base">Event Routing</Label>
                                     <p className="text-xs text-slate-500 mt-1">
-                                        根據 webhook 的事件類型自動選擇不同的模板。例如：POST_CREATE 用模板 A，POST_UPDATE 用模板 B
+                                        Route different event types to different templates based on X-Webhook-Event header
                                     </p>
                                 </div>
 
                                 {/* Existing mappings */}
                                 {Object.keys(eventTemplates).length > 0 && (
-                                    <div className="bg-slate-800/30 rounded-lg overflow-hidden">
-                                        <div className="grid grid-cols-[1fr,auto,1fr,auto] gap-2 p-2 bg-slate-700/30 text-xs text-slate-400 font-medium">
-                                            <span>事件類型</span>
-                                            <span></span>
-                                            <span>使用模板</span>
-                                            <span></span>
-                                        </div>
-                                        {Object.entries(eventTemplates).map(([eventType, templateId]) => (
-                                            <div key={eventType} className="grid grid-cols-[1fr,auto,1fr,auto] gap-2 p-2 items-center border-t border-slate-700/50">
-                                                <code className="text-sm text-purple-400">{eventType}</code>
-                                                <span className="text-slate-500">→</span>
-                                                <span className="text-sm text-slate-300">
-                                                    {templates.find(t => t.id === templateId)?.name || `未知模板 (${templateId})`}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        const newMappings = { ...eventTemplates };
-                                                        delete newMappings[eventType];
-                                                        setEventTemplates(newMappings);
-                                                    }}
-                                                    className="text-red-400 hover:text-red-300 p-1 text-sm"
-                                                >
-                                                    刪除
-                                                </button>
-                                            </div>
-                                        ))}
+                                    <div className="space-y-2">
+                                        {Object.entries(eventTemplates).map(([eventType, templateId]) => {
+                                            const template = templates.find(t => t.id === templateId);
+                                            return (
+                                                <div key={eventType} className="flex items-center justify-between bg-slate-800/50 rounded-lg px-3 py-2">
+                                                    <div className="flex items-center gap-3">
+                                                        <code className="text-sm text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">{eventType}</code>
+                                                        <span className="text-slate-500">→</span>
+                                                        <span className="text-sm text-slate-300">
+                                                            {template?.name || `Unknown (${templateId.slice(0, 8)}...)`}
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const newMappings = { ...eventTemplates };
+                                                            delete newMappings[eventType];
+                                                            setEventTemplates(newMappings);
+                                                        }}
+                                                        className="text-red-400 hover:text-red-300 text-sm hover:underline"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 )}
 
                                 {/* Add new mapping */}
                                 <div className="bg-slate-800/30 rounded-lg p-3 space-y-3">
-                                    <p className="text-xs text-slate-400">新增事件路由：</p>
+                                    <p className="text-xs text-slate-400">Add event route:</p>
                                     <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,auto] gap-2 items-end">
                                         <div>
-                                            <label className="text-xs text-slate-500 mb-1 block">當事件類型是...</label>
+                                            <label className="text-xs text-slate-500 mb-1 block">When event type is...</label>
                                             {knownEventTypes.length > 0 ? (
                                                 <select
                                                     value={newEventType}
                                                     onChange={(e) => setNewEventType(e.target.value)}
                                                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
                                                 >
-                                                    <option value="">選擇事件類型</option>
+                                                    <option value="">Select event type</option>
                                                     {knownEventTypes
-                                                        .filter(et => !eventTemplates[et]) // 過濾已經設定過的
+                                                        .filter(et => !eventTemplates[et])
                                                         .map((eventType) => (
                                                             <option key={eventType} value={eventType}>
                                                                 {eventType}
@@ -396,7 +395,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                                 </select>
                                             ) : (
                                                 <Input
-                                                    placeholder="例: POST_CREATE (尚無已記錄事件)"
+                                                    placeholder="e.g. POST_CREATE"
                                                     value={newEventType}
                                                     onChange={(e) => setNewEventType(e.target.value)}
                                                     className="bg-slate-800 border-slate-700"
@@ -404,13 +403,13 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                             )}
                                         </div>
                                         <div>
-                                            <label className="text-xs text-slate-500 mb-1 block">使用這個模板...</label>
+                                            <label className="text-xs text-slate-500 mb-1 block">Use this template...</label>
                                             <select
                                                 value={newEventTemplateId}
                                                 onChange={(e) => setNewEventTemplateId(e.target.value)}
                                                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
                                             >
-                                                <option value="">選擇模板</option>
+                                                <option value="">Select template</option>
                                                 {templates.map((template) => (
                                                     <option key={template.id} value={template.id}>
                                                         {template.name}
@@ -432,7 +431,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                             disabled={!newEventType || !newEventTemplateId}
                                             className="border-purple-500/50 text-purple-400"
                                         >
-                                            新增
+                                            Add
                                         </Button>
                                     </div>
                                 </div>
