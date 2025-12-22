@@ -38,87 +38,112 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
                 className="bg-[#2b2d31] rounded-[4px] overflow-hidden border-l-4"
                 style={{ borderLeftColor: colorHex }}
             >
-                <div className="p-3 space-y-2">
-                    {/* Author */}
-                    {config.author?.name && (
-                        <div className="flex items-center gap-2">
-                            {config.author.iconUrl && (
-                                <div className="w-6 h-6 rounded-full bg-slate-600" />
-                            )}
-                            <span className="text-xs text-slate-300 font-medium">
-                                {resolveVariable(config.author.name)}
-                            </span>
-                        </div>
-                    )}
+                <div className="flex">
+                    {/* Main content */}
+                    <div className="flex-1 p-3 space-y-2">
+                        {/* Author */}
+                        {config.author?.name && (
+                            <div className="flex items-center gap-2">
+                                {config.author.iconUrl && (
+                                    <img
+                                        src={resolveVariable(config.author.iconUrl)}
+                                        alt=""
+                                        className="w-6 h-6 rounded-full object-cover bg-slate-600"
+                                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                                    />
+                                )}
+                                <span className="text-xs text-slate-300 font-medium">
+                                    {resolveVariable(config.author.name)}
+                                </span>
+                            </div>
+                        )}
 
-                    {/* Title */}
-                    {config.title && (
-                        <div className="text-[#00a8fc] font-semibold text-sm hover:underline cursor-pointer">
-                            {resolveVariable(config.title)}
-                        </div>
-                    )}
+                        {/* Title */}
+                        {config.title && (
+                            <div className="text-[#00a8fc] font-semibold text-sm hover:underline cursor-pointer">
+                                {resolveVariable(config.title)}
+                            </div>
+                        )}
 
-                    {/* Description */}
-                    {config.description && (
-                        <div className="text-slate-300 text-sm whitespace-pre-wrap">
-                            {resolveVariable(config.description)}
-                        </div>
-                    )}
+                        {/* Description */}
+                        {config.description && (
+                            <div className="text-slate-300 text-sm whitespace-pre-wrap">
+                                {resolveVariable(config.description)}
+                            </div>
+                        )}
 
-                    {/* Fields */}
-                    {config.fields && config.fields.length > 0 && (
-                        <div
-                            className="grid gap-2 mt-2"
-                            style={{
-                                gridTemplateColumns: config.fields.some((f) => f.inline)
-                                    ? 'repeat(3, 1fr)'
-                                    : '1fr',
-                            }}
-                        >
-                            {config.fields.map((field, index) => (
-                                <div
-                                    key={index}
-                                    className={field.inline ? '' : 'col-span-3'}
-                                >
-                                    <div className="text-xs font-semibold text-slate-200">
-                                        {resolveVariable(field.name)}
+                        {/* Fields */}
+                        {config.fields && config.fields.length > 0 && (
+                            <div
+                                className="grid gap-2 mt-2"
+                                style={{
+                                    gridTemplateColumns: config.fields.some((f) => f.inline)
+                                        ? 'repeat(3, 1fr)'
+                                        : '1fr',
+                                }}
+                            >
+                                {config.fields.map((field, index) => (
+                                    <div
+                                        key={index}
+                                        className={field.inline ? '' : 'col-span-3'}
+                                    >
+                                        <div className="text-xs font-semibold text-slate-200">
+                                            {resolveVariable(field.name)}
+                                        </div>
+                                        <div className="text-sm text-slate-400">
+                                            {resolveVariable(field.value)}
+                                        </div>
                                     </div>
-                                    <div className="text-sm text-slate-400">
-                                        {resolveVariable(field.value)}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                                ))}
+                            </div>
+                        )}
 
-                    {/* Image */}
-                    {config.image?.url && (
-                        <div className="mt-2">
-                            <div className="w-full h-32 bg-slate-600 rounded" />
-                        </div>
-                    )}
+                        {/* Image */}
+                        {config.image?.url && (
+                            <div className="mt-2">
+                                <img
+                                    src={resolveVariable(config.image.url)}
+                                    alt=""
+                                    className="max-w-full max-h-64 rounded object-cover bg-slate-600"
+                                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                                />
+                            </div>
+                        )}
 
-                    {/* Footer */}
-                    {(config.footer?.text || config.timestamp) && (
-                        <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
-                            {config.footer?.iconUrl && (
-                                <div className="w-5 h-5 rounded-full bg-slate-600" />
-                            )}
-                            {config.footer?.text && (
-                                <span>{resolveVariable(config.footer.text)}</span>
-                            )}
-                            {config.footer?.text && config.timestamp && <span>•</span>}
-                            {config.timestamp && (
-                                <span>{new Date().toLocaleString()}</span>
-                            )}
+                        {/* Footer */}
+                        {(config.footer?.text || config.timestamp) && (
+                            <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
+                                {config.footer?.iconUrl && (
+                                    <img
+                                        src={resolveVariable(config.footer.iconUrl)}
+                                        alt=""
+                                        className="w-5 h-5 rounded-full object-cover bg-slate-600"
+                                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                                    />
+                                )}
+                                {config.footer?.text && (
+                                    <span>{resolveVariable(config.footer.text)}</span>
+                                )}
+                                {config.footer?.text && config.timestamp && <span>•</span>}
+                                {config.timestamp && (
+                                    <span>{new Date().toLocaleString()}</span>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Thumbnail - Right side */}
+                    {config.thumbnail?.url && (
+                        <div className="p-3 pl-0">
+                            <img
+                                src={resolveVariable(config.thumbnail.url)}
+                                alt=""
+                                className="w-20 h-20 rounded object-cover bg-slate-600"
+                                onError={(e) => (e.currentTarget.style.display = 'none')}
+                            />
                         </div>
                     )}
                 </div>
-
-                {/* Thumbnail */}
-                {config.thumbnail?.url && (
-                    <div className="absolute top-3 right-3 w-20 h-20 bg-slate-600 rounded" />
-                )}
             </div>
         </div>
     );

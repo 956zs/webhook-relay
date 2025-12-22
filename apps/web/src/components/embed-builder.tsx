@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 
 interface EmbedConfig {
@@ -106,36 +107,87 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
             </div>
 
             {/* Timestamp */}
-            <label className="flex items-center gap-2">
-                <input
-                    type="checkbox"
+            <div className="flex items-center gap-2">
+                <Checkbox
+                    id="timestamp"
                     checked={config.timestamp || false}
-                    onChange={(e) => updateConfig({ timestamp: e.target.checked })}
-                    className="rounded border-slate-700"
+                    onCheckedChange={(checked) => updateConfig({ timestamp: checked === true })}
                 />
-                <span className="text-slate-300 text-sm">Include Timestamp</span>
-            </label>
+                <Label htmlFor="timestamp" className="text-slate-300 text-sm cursor-pointer">Include Timestamp</Label>
+            </div>
 
-            {/* Author */}
+            {/* URL */}
             <div className="space-y-2">
-                <Label>Author (optional)</Label>
+                <Label>Title URL (optional)</Label>
                 <Input
-                    placeholder="Author name..."
-                    value={config.author?.name || ''}
-                    onChange={(e) => updateConfig({ author: { ...config.author, name: e.target.value } })}
+                    placeholder="https://example.com/{{slug}}"
+                    value={config.url || ''}
+                    onChange={(e) => updateConfig({ url: e.target.value })}
                     className="bg-slate-900 border-slate-700"
                 />
             </div>
 
-            {/* Footer */}
-            <div className="space-y-2">
-                <Label>Footer (optional)</Label>
+            {/* Author Section */}
+            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
+                <Label className="text-slate-300">Author (optional)</Label>
+                <div className="grid grid-cols-2 gap-2">
+                    <Input
+                        placeholder="Author name..."
+                        value={config.author?.name || ''}
+                        onChange={(e) => updateConfig({ author: { ...config.author, name: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                    <Input
+                        placeholder="Author URL..."
+                        value={config.author?.url || ''}
+                        onChange={(e) => updateConfig({ author: { ...config.author, url: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                </div>
                 <Input
-                    placeholder="Footer text..."
-                    value={config.footer?.text || ''}
-                    onChange={(e) => updateConfig({ footer: { ...config.footer, text: e.target.value } })}
+                    placeholder="Author icon URL..."
+                    value={config.author?.iconUrl || ''}
+                    onChange={(e) => updateConfig({ author: { ...config.author, iconUrl: e.target.value } })}
                     className="bg-slate-900 border-slate-700"
                 />
+            </div>
+
+            {/* Footer Section */}
+            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
+                <Label className="text-slate-300">Footer (optional)</Label>
+                <div className="grid grid-cols-2 gap-2">
+                    <Input
+                        placeholder="Footer text..."
+                        value={config.footer?.text || ''}
+                        onChange={(e) => updateConfig({ footer: { ...config.footer, text: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                    <Input
+                        placeholder="Footer icon URL..."
+                        value={config.footer?.iconUrl || ''}
+                        onChange={(e) => updateConfig({ footer: { ...config.footer, iconUrl: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                </div>
+            </div>
+
+            {/* Images Section */}
+            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
+                <Label className="text-slate-300">Images (optional)</Label>
+                <div className="space-y-2">
+                    <Input
+                        placeholder="Thumbnail URL (small image on right)..."
+                        value={config.thumbnail?.url || ''}
+                        onChange={(e) => updateConfig({ thumbnail: { url: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                    <Input
+                        placeholder="Image URL (large image at bottom)..."
+                        value={config.image?.url || ''}
+                        onChange={(e) => updateConfig({ image: { url: e.target.value } })}
+                        className="bg-slate-900 border-slate-700"
+                    />
+                </div>
             </div>
 
             {/* Fields */}
@@ -178,15 +230,14 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                                 onChange={(e) => updateField(index, { value: e.target.value })}
                                 className="bg-slate-800 border-slate-600"
                             />
-                            <label className="flex items-center gap-2">
-                                <input
-                                    type="checkbox"
+                            <div className="flex items-center gap-2">
+                                <Checkbox
+                                    id={`inline-${index}`}
                                     checked={field.inline || false}
-                                    onChange={(e) => updateField(index, { inline: e.target.checked })}
-                                    className="rounded border-slate-700"
+                                    onCheckedChange={(checked) => updateField(index, { inline: checked === true })}
                                 />
-                                <span className="text-slate-400 text-xs">Inline</span>
-                            </label>
+                                <Label htmlFor={`inline-${index}`} className="text-slate-400 text-xs cursor-pointer">Inline</Label>
+                            </div>
                         </div>
                     ))}
                 </div>
