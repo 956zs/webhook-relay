@@ -13,26 +13,33 @@ Transform any webhook to beautiful Discord embeds with a visual builder.
 
 ## Quick Start
 
-### Docker (Recommended)
+### Docker Compose (Recommended)
 
 ```bash
-# Pull and run
+# Create directory and download files
+mkdir webhook-relay && cd webhook-relay
+wget https://raw.githubusercontent.com/956zs/webhook-relay/master/docker-compose.yml
+wget https://raw.githubusercontent.com/956zs/webhook-relay/master/.env.example -O .env
+
+# Configure environment variables
+vim .env  # Set ADMIN_PASSWORD and other options
+
+# Start
+docker compose up -d
+
+# Update to latest version
+docker compose pull && docker compose up -d
+```
+
+### Docker Run
+
+```bash
 docker run -d \
   -p 3000:3000 \
   -p 3001:3001 \
   -v ./data:/app/data \
   -e ADMIN_PASSWORD=your_secure_password \
   n1cat956/webhook-relay:latest
-```
-
-Or using Docker Compose:
-
-```bash
-# Set admin password
-echo "ADMIN_PASSWORD=your_secure_password" > .env
-
-# Start
-docker compose up -d
 ```
 
 ### Development
