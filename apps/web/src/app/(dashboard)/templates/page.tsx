@@ -36,16 +36,17 @@ export default function TemplatesPage() {
     }
 
     return (
-        <div className="space-y-8">
-            <div className="flex items-center justify-between">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-white">Templates</h1>
-                    <p className="text-slate-400 mt-1">Reusable embed configurations</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Templates</h1>
+                    <p className="text-slate-400 mt-1 text-sm">Reusable embed configurations</p>
                 </div>
                 <Link href="/templates/new">
-                    <Button className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
+                    <Button size="sm" className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
                         <Plus className="w-4 h-4" />
-                        Create Template
+                        <span className="hidden sm:inline">Create Template</span>
+                        <span className="sm:hidden">Create</span>
                     </Button>
                 </Link>
             </div>
@@ -60,35 +61,38 @@ export default function TemplatesPage() {
                 ) : (
                     templates.map((template) => (
                         <Card key={template.id} className="border-slate-700/50 bg-slate-800/30 hover:bg-slate-800/50 transition-colors">
-                            <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <h3 className="text-lg font-semibold text-white">{template.name}</h3>
-                                            {template.isBuiltin && (
-                                                <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 gap-1">
-                                                    <Star className="w-3 h-3" />
-                                                    Built-in
-                                                </Badge>
-                                            )}
-                                            {template.eventType && (
-                                                <Badge variant="outline" className="border-blue-500/50 text-blue-400">
-                                                    {template.eventType}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        {template.description && (
-                                            <p className="text-slate-400 text-sm mt-1">{template.description}</p>
+                            <CardContent className="p-4 sm:p-6">
+                                <div className="space-y-3">
+                                    {/* Name and badges */}
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <h3 className="text-base sm:text-lg font-semibold text-white">{template.name}</h3>
+                                        {template.isBuiltin && (
+                                            <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 gap-1 text-xs">
+                                                <Star className="w-3 h-3" />
+                                                Built-in
+                                            </Badge>
                                         )}
-                                        <p className="text-slate-500 text-xs mt-2">
-                                            Created: {new Date(template.createdAt).toLocaleDateString()}
-                                        </p>
+                                        {template.eventType && (
+                                            <Badge variant="outline" className="border-blue-500/50 text-blue-400 text-xs">
+                                                {template.eventType}
+                                            </Badge>
+                                        )}
                                     </div>
-                                    <div className="flex gap-2">
+
+                                    {template.description && (
+                                        <p className="text-slate-400 text-sm">{template.description}</p>
+                                    )}
+
+                                    <p className="text-slate-500 text-xs">
+                                        Created: {new Date(template.createdAt).toLocaleDateString()}
+                                    </p>
+
+                                    {/* Action buttons */}
+                                    <div className="flex gap-2 pt-1">
                                         <Link href={`/templates/${template.id}`}>
                                             <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:text-white gap-1.5">
                                                 <Pencil className="w-4 h-4" />
-                                                Edit
+                                                <span className="hidden sm:inline">Edit</span>
                                             </Button>
                                         </Link>
                                         {!template.isBuiltin && (
@@ -99,7 +103,7 @@ export default function TemplatesPage() {
                                                 onClick={() => handleDelete(template.id)}
                                             >
                                                 <Trash2 className="w-4 h-4" />
-                                                Delete
+                                                <span className="hidden sm:inline">Delete</span>
                                             </Button>
                                         )}
                                     </div>

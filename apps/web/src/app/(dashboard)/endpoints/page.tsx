@@ -167,55 +167,61 @@ export default function EndpointsPage() {
                 ) : (
                     endpoints.map((endpoint) => (
                         <Card key={endpoint.id} className="border-slate-700/50 bg-slate-800/30 hover:bg-slate-800/50 transition-colors">
-                            <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-3">
-                                            <h3 className="text-lg font-semibold text-white">{endpoint.name}</h3>
-                                            {endpoint.isActive ? (
-                                                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 gap-1">
-                                                    <CheckCircle className="w-3 h-3" />
-                                                    Active
-                                                </Badge>
-                                            ) : (
-                                                <Badge className="bg-slate-500/20 text-slate-400 border-slate-500/30 gap-1">
-                                                    <XCircle className="w-3 h-3" />
-                                                    Inactive
-                                                </Badge>
-                                            )}
-                                            {endpoint.captureMode && (
-                                                <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 gap-1">
-                                                    <Camera className="w-3 h-3" />
-                                                    Capture Mode
-                                                </Badge>
-                                            )}
-                                            {endpoint.capturedPayload && (
-                                                <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 gap-1">
-                                                    <Database className="w-3 h-3" />
-                                                    Payload Captured
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center gap-2 mt-2">
-                                            <p className="text-slate-400 text-sm font-mono truncate flex-1">
-                                                {apiBase}/hook/{endpoint.slug}
-                                            </p>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="text-slate-400 hover:text-white h-7 px-2 shrink-0"
-                                                onClick={() => copyToClipboard(`${apiBase}/hook/${endpoint.slug}`)}
-                                            >
-                                                <Copy className="w-3.5 h-3.5" />
-                                            </Button>
-                                        </div>
-                                        {endpoint.templateId && (
-                                            <p className="text-slate-500 text-sm mt-1">
-                                                Template: {templates.find((t) => t.id === endpoint.templateId)?.name || endpoint.templateId}
-                                            </p>
+                            <CardContent className="p-4 sm:p-6">
+                                <div className="space-y-3">
+                                    {/* Header with name and badges */}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="text-base sm:text-lg font-semibold text-white">{endpoint.name}</h3>
+                                        {endpoint.isActive ? (
+                                            <Badge className="bg-green-500/20 text-green-400 border-green-500/30 gap-1 text-xs">
+                                                <CheckCircle className="w-3 h-3" />
+                                                Active
+                                            </Badge>
+                                        ) : (
+                                            <Badge className="bg-slate-500/20 text-slate-400 border-slate-500/30 gap-1 text-xs">
+                                                <XCircle className="w-3 h-3" />
+                                                Inactive
+                                            </Badge>
+                                        )}
+                                        {endpoint.captureMode && (
+                                            <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 gap-1 text-xs">
+                                                <Camera className="w-3 h-3" />
+                                                <span className="hidden sm:inline">Capture Mode</span>
+                                                <span className="sm:hidden">Capture</span>
+                                            </Badge>
+                                        )}
+                                        {endpoint.capturedPayload && (
+                                            <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 gap-1 text-xs">
+                                                <Database className="w-3 h-3" />
+                                                <span className="hidden sm:inline">Payload Captured</span>
+                                                <span className="sm:hidden">Payload</span>
+                                            </Badge>
                                         )}
                                     </div>
-                                    <div className="flex gap-2 shrink-0">
+
+                                    {/* URL with copy button */}
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-slate-400 text-xs sm:text-sm font-mono truncate flex-1">
+                                            {apiBase}/hook/{endpoint.slug}
+                                        </p>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-slate-400 hover:text-white h-7 px-2 shrink-0"
+                                            onClick={() => copyToClipboard(`${apiBase}/hook/${endpoint.slug}`)}
+                                        >
+                                            <Copy className="w-3.5 h-3.5" />
+                                        </Button>
+                                    </div>
+
+                                    {endpoint.templateId && (
+                                        <p className="text-slate-500 text-xs sm:text-sm">
+                                            Template: {templates.find((t) => t.id === endpoint.templateId)?.name || endpoint.templateId}
+                                        </p>
+                                    )}
+
+                                    {/* Action buttons */}
+                                    <div className="flex gap-2 pt-2">
                                         <Link href={`/endpoints/${endpoint.id}`}>
                                             <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:text-white gap-1.5">
                                                 <Pencil className="w-4 h-4" />

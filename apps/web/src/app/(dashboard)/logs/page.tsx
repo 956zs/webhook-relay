@@ -80,30 +80,32 @@ export default function LogsPage() {
     }
 
     return (
-        <div className="space-y-8">
-            <div className="flex items-center justify-between">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-white">Logs</h1>
-                    <p className="text-slate-400 mt-1">Webhook request history</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Logs</h1>
+                    <p className="text-slate-400 mt-1 text-sm">Webhook request history</p>
                 </div>
                 <Button
                     variant="outline"
+                    size="sm"
                     onClick={handleClearAll}
                     className="border-red-500/50 text-red-400 hover:text-red-300 hover:bg-red-500/20 gap-2"
                 >
                     <Trash2 className="w-4 h-4" />
-                    Clear All
+                    <span className="hidden sm:inline">Clear All</span>
+                    <span className="sm:hidden">Clear</span>
                 </Button>
             </div>
 
             {/* Filters */}
             <Card className="border-slate-700/50 bg-slate-800/30">
-                <CardContent className="p-4">
-                    <div className="flex gap-4">
+                <CardContent className="p-3 sm:p-4">
+                    <div className="flex flex-col sm:flex-row gap-3">
                         <select
                             value={filter.status}
                             onChange={(e) => setFilter({ ...filter, status: e.target.value })}
-                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 w-full sm:w-auto"
                         >
                             <option value="">All Statuses</option>
                             <option value="success">Success</option>
@@ -113,7 +115,7 @@ export default function LogsPage() {
                         <select
                             value={filter.endpointId}
                             onChange={(e) => setFilter({ ...filter, endpointId: e.target.value })}
-                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 w-full sm:w-auto"
                         >
                             <option value="">All Endpoints</option>
                             {endpoints.map((ep) => (
@@ -128,7 +130,7 @@ export default function LogsPage() {
 
             {/* Logs Table */}
             <Card className="border-slate-700/50 bg-slate-800/30">
-                <CardContent className="p-0">
+                <CardContent className="p-0 overflow-x-auto">
                     {logs.length === 0 ? (
                         <div className="py-12 text-center text-slate-400">No logs found</div>
                     ) : (

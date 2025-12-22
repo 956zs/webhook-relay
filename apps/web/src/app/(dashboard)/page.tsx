@@ -60,14 +60,14 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             <div>
-                <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-                <p className="text-slate-400 mt-1">Overview of your webhook relay</p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-white">Dashboard</h1>
+                <p className="text-slate-400 mt-1 text-sm">Overview of your webhook relay</p>
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <StatCard title="Total Endpoints" value={stats.total} icon={Link2} />
                 <StatCard title="Active" value={stats.active} icon={CheckCircle} color="green" />
                 <StatCard title="Capture Mode" value={stats.captureMode} icon={Camera} color="yellow" />
@@ -107,7 +107,8 @@ export default function DashboardPage() {
                         </div>
                     </CardContent>
                 </Card>
-            )}
+            )
+            }
 
             {/* Recent Logs */}
             <Card className="border-slate-700/50 bg-slate-800/30">
@@ -140,7 +141,7 @@ export default function DashboardPage() {
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </div >
     );
 }
 
