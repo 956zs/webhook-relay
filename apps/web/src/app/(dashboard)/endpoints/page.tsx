@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getEndpoints, createEndpoint, deleteEndpoint, getTemplates, type Endpoint, type Template } from '@/lib/api';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Plus, Camera, Pencil, Trash2, CheckCircle, XCircle, Database } from 'lucide-react';
+import { Plus, Camera, Pencil, Trash2, CheckCircle, XCircle, Database, Copy } from 'lucide-react';
 
 export default function EndpointsPage() {
     const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
@@ -72,6 +72,11 @@ export default function EndpointsPage() {
 
     // Use current origin for webhook URLs (works with any reverse proxy/tunnel)
     const apiBase = typeof window !== 'undefined' ? window.location.origin : '';
+
+    function copyToClipboard(text: string) {
+        navigator.clipboard.writeText(text);
+        toast.success('Copied to clipboard!');
+    }
 
     return (
         <div className="space-y-8">
@@ -190,20 +195,30 @@ export default function EndpointsPage() {
                                                 </Badge>
                                             )}
                                         </div>
-                                        <p className="text-slate-400 text-sm mt-2 font-mono">
-                                            {apiBase}/hook/{endpoint.slug}
-                                        </p>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            <p className="text-slate-400 text-sm font-mono truncate flex-1">
+                                                {apiBase}/hook/{endpoint.slug}
+                                            </p>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="text-slate-400 hover:text-white h-7 px-2 shrink-0"
+                                                onClick={() => copyToClipboard(`${apiBase}/hook/${endpoint.slug}`)}
+                                            >
+                                                <Copy className="w-3.5 h-3.5" />
+                                            </Button>
+                                        </div>
                                         {endpoint.templateId && (
                                             <p className="text-slate-500 text-sm mt-1">
                                                 Template: {templates.find((t) => t.id === endpoint.templateId)?.name || endpoint.templateId}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 shrink-0">
                                         <Link href={`/endpoints/${endpoint.id}`}>
                                             <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:text-white gap-1.5">
                                                 <Pencil className="w-4 h-4" />
-                                                Edit
+                                                <span className="hidden sm:inline">Edit</span>
                                             </Button>
                                         </Link>
                                         <Button
@@ -213,7 +228,7 @@ export default function EndpointsPage() {
                                             onClick={() => handleDelete(endpoint.id)}
                                         >
                                             <Trash2 className="w-4 h-4" />
-                                            Delete
+                                            <span className="hidden sm:inline">Delete</span>
                                         </Button>
                                     </div>
                                 </div>

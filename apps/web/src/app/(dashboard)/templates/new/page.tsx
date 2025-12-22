@@ -37,6 +37,7 @@ export default function NewTemplatePage() {
     // Form state
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
+    const [eventType, setEventType] = useState('');
     const [embedConfig, setEmbedConfig] = useState<EmbedConfig>({
         title: '{{title}}',
         description: '{{description}}',
@@ -70,6 +71,7 @@ export default function NewTemplatePage() {
         const res = await createTemplate({
             name,
             description,
+            eventType: eventType || undefined,
             embedConfig: JSON.stringify(embedConfig),
         });
 
@@ -107,19 +109,19 @@ export default function NewTemplatePage() {
 
     return (
         <div className="space-y-8">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" onClick={() => router.push('/templates')}>
                         <ArrowLeft className="w-4 h-4" />
                     </Button>
                     <div>
-                        <h1 className="text-3xl font-bold text-white">Create Template</h1>
-                        <p className="text-slate-400 mt-1">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-white">Create Template</h1>
+                        <p className="text-slate-400 mt-1 text-sm sm:text-base">
                             Design a reusable Discord embed configuration
                         </p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full sm:w-auto">
                     <Button
                         variant="outline"
                         className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
@@ -150,7 +152,7 @@ export default function NewTemplatePage() {
                     <CardTitle className="text-white">Template Info</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="name">Template Name *</Label>
                             <Input
@@ -158,6 +160,16 @@ export default function NewTemplatePage() {
                                 placeholder="e.g., Blog Post Notification"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
+                                className="bg-slate-800 border-slate-700"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="eventType">Event Type</Label>
+                            <Input
+                                id="eventType"
+                                placeholder="e.g., push, issues.opened"
+                                value={eventType}
+                                onChange={(e) => setEventType(e.target.value)}
                                 className="bg-slate-800 border-slate-700"
                             />
                         </div>
@@ -175,7 +187,7 @@ export default function NewTemplatePage() {
                 </CardContent>
             </Card>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid lg:grid-cols-2 gap-6">
                 {/* Left Panel: Sample Payload */}
                 <Card className="border-slate-700/50 bg-slate-800/30">
                     <CardHeader className="flex flex-row items-start justify-between">

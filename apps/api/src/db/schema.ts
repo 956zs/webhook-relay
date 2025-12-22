@@ -23,6 +23,7 @@ export const templates = sqliteTable('templates', {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
+    eventType: text('event_type'), // Optional: associated event type (e.g., "push", "issues.opened")
     embedConfig: text('embed_config').notNull(), // JSON string of EmbedConfig
     isBuiltin: integer('is_builtin', { mode: 'boolean' }).notNull().default(false),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),

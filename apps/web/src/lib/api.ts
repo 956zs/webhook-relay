@@ -101,6 +101,7 @@ export interface Template {
     id: string;
     name: string;
     description: string;
+    eventType?: string;
     embedConfig: string;
     isBuiltin: boolean;
     createdAt: string;

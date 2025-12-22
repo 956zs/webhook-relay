@@ -73,5 +73,9 @@ export async function initializeDatabase(): Promise<void> {
     db.run(sql`ALTER TABLE logs ADD COLUMN request_headers TEXT`);
   } catch { /* Column already exists */ }
 
+  try {
+    db.run(sql`ALTER TABLE templates ADD COLUMN event_type TEXT`);
+  } catch { /* Column already exists */ }
+
   console.log('✅ Database initialized');
 }

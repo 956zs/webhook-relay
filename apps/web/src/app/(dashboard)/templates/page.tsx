@@ -63,12 +63,17 @@ export default function TemplatesPage() {
                             <CardContent className="p-6">
                                 <div className="flex items-start justify-between">
                                     <div className="flex-1">
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <h3 className="text-lg font-semibold text-white">{template.name}</h3>
                                             {template.isBuiltin && (
                                                 <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 gap-1">
                                                     <Star className="w-3 h-3" />
                                                     Built-in
+                                                </Badge>
+                                            )}
+                                            {template.eventType && (
+                                                <Badge variant="outline" className="border-blue-500/50 text-blue-400">
+                                                    {template.eventType}
                                                 </Badge>
                                             )}
                                         </div>
