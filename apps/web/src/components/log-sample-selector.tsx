@@ -22,7 +22,7 @@ import { getEndpoints, getLogs, type Endpoint, type Log } from '@/lib/api';
 import { Database, ChevronRight, FileJson } from 'lucide-react';
 
 interface LogSampleSelectorProps {
-    onSelect: (payload: Record<string, unknown>, headers?: Record<string, unknown>) => void;
+    onSelect: (payload: Record<string, unknown>, eventType?: string) => void;
 }
 
 export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
@@ -52,30 +52,31 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
         }
     }
 
+    function getEventTypeFromHeaders(headersJson: string | undefined): string | undefined {
+        if (!headersJson) return undefined;
+        try {
+            const headers = JSON.parse(headersJson);
+            return headers['x-webhook-event']
+                || headers['X-Webhook-Event']
+                || headers['x-github-event']
+                || headers['X-GitHub-Event']
+                || headers['x-gitlab-event']
+                || headers['X-Gitlab-Event']
+                || undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
     async function loadLogs(endpointId: string) {
         setIsLoadingLogs(true);
         const res = await getLogs({ endpointId, limit: 100 });
         if (res.success && res.data) {
             setLogs(res.data);
             // Group by event type (from headers)
-            const grouped: Record<string, Log[]> = { 'No Event Type': [] };
+            const grouped: Record<string, Log[]> = {};
             res.data.forEach((log) => {
-                let eventType = 'No Event Type';
-                if (log.requestHeaders) {
-                    try {
-                        const headers = JSON.parse(log.requestHeaders);
-                        // Try common event header names
-                        eventType = headers['x-webhook-event']
-                            || headers['X-Webhook-Event']
-                            || headers['x-github-event']
-                            || headers['X-GitHub-Event']
-                            || headers['x-gitlab-event']
-                            || headers['X-Gitlab-Event']
-                            || 'No Event Type';
-                    } catch {
-                        // ignore
-                    }
-                }
+                const eventType = getEventTypeFromHeaders(log.requestHeaders ?? undefined) || 'No Event Type';
                 if (!grouped[eventType]) {
                     grouped[eventType] = [];
                 }
@@ -86,11 +87,12 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
         setIsLoadingLogs(false);
     }
 
-    function handleSelectLog(log: Log) {
+    function handleSelectLog(log: Log, eventType: string) {
         try {
             const payload = JSON.parse(log.requestBody);
-            const headers = log.requestHeaders ? JSON.parse(log.requestHeaders) : undefined;
-            onSelect(payload, headers);
+            // Pass eventType only if it's not "No Event Type"
+            const finalEventType = eventType === 'No Event Type' ? undefined : eventType;
+            onSelect(payload, finalEventType);
             setOpen(false);
         } catch {
             // ignore parse errors
@@ -182,7 +184,7 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                                                 {eventLogs.slice(0, 5).map((log) => (
                                                     <button
                                                         key={log.id}
-                                                        onClick={() => handleSelectLog(log)}
+                                                        onClick={() => handleSelectLog(log, eventType)}
                                                         className="w-full flex items-center gap-3 p-2.5 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors text-left border border-slate-700/50"
                                                     >
                                                         <FileJson className="w-4 h-4 text-slate-400 flex-shrink-0" />

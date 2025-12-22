@@ -178,34 +178,36 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
 
     return (
         <div className="space-y-8">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">{endpoint.name}</h1>
-                    <p className="text-slate-400 mt-1 font-mono text-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white truncate">{endpoint.name}</h1>
+                    <p className="text-slate-400 mt-1 font-mono text-xs sm:text-sm break-all">
                         {apiBase}/hook/{endpoint.slug}
                     </p>
                 </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => router.push('/endpoints')}>
+                <div className="flex gap-2 shrink-0">
+                    <Button variant="outline" size="sm" onClick={() => router.push('/endpoints')}>
                         Back
                     </Button>
                     <Button
                         onClick={handleSave}
                         disabled={isSaving}
+                        size="sm"
                         className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
                     >
-                        {isSaving ? 'Saving...' : 'Save Changes'}
+                        {isSaving ? 'Saving...' : 'Save'}
                     </Button>
                 </div>
             </div>
 
             <Tabs defaultValue={endpoint.capturedPayload ? 'template' : 'settings'} className="space-y-6">
-                <TabsList className="bg-slate-800/50">
-                    <TabsTrigger value="settings">Settings</TabsTrigger>
-                    <TabsTrigger value="template">
-                        Template Builder
+                <TabsList className="bg-slate-800/50 flex-wrap h-auto gap-1 p-1">
+                    <TabsTrigger value="settings" className="text-sm">Settings</TabsTrigger>
+                    <TabsTrigger value="template" className="text-sm">
+                        <span className="hidden sm:inline">Template Builder</span>
+                        <span className="sm:hidden">Template</span>
                         {endpoint.capturedPayload && captureMode && (
-                            <Badge className="ml-2 bg-yellow-500/20 text-yellow-400">Configure</Badge>
+                            <Badge className="ml-1 sm:ml-2 bg-yellow-500/20 text-yellow-400 text-xs">Config</Badge>
                         )}
                     </TabsTrigger>
                 </TabsList>
@@ -216,7 +218,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                             <CardTitle className="text-white">Endpoint Settings</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="name">Name</Label>
                                     <Input
@@ -295,7 +297,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                         </Card>
                     )}
 
-                    <div className="grid grid-cols-2 gap-6">
+                    <div className="grid lg:grid-cols-2 gap-6">
                         {/* Left Panel: JSON Tree Viewer */}
                         <Card className="border-slate-700/50 bg-slate-800/30">
                             <CardHeader>

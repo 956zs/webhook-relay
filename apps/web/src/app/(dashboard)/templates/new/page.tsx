@@ -121,9 +121,10 @@ export default function NewTemplatePage() {
                         </p>
                     </div>
                 </div>
-                <div className="flex gap-2 w-full sm:w-auto">
+                <div className="flex gap-2 w-full sm:w-auto flex-wrap">
                     <Button
                         variant="outline"
+                        size="sm"
                         className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
                         onClick={handleAIGenerate}
                         disabled={isGenerating}
@@ -133,15 +134,18 @@ export default function NewTemplatePage() {
                         ) : (
                             <Sparkles className="w-4 h-4" />
                         )}
-                        {isGenerating ? 'Generating...' : 'AI Generate'}
+                        <span className="hidden sm:inline">{isGenerating ? 'Generating...' : 'AI Generate'}</span>
+                        <span className="sm:hidden">{isGenerating ? '...' : 'AI'}</span>
                     </Button>
                     <Button
                         onClick={handleSave}
                         disabled={isSaving}
+                        size="sm"
                         className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2"
                     >
                         <Save className="w-4 h-4" />
-                        {isSaving ? 'Saving...' : 'Save Template'}
+                        <span className="hidden sm:inline">{isSaving ? 'Saving...' : 'Save Template'}</span>
+                        <span className="sm:hidden">{isSaving ? '...' : 'Save'}</span>
                     </Button>
                 </div>
             </div>
@@ -197,7 +201,12 @@ export default function NewTemplatePage() {
                                 Paste a sample JSON or click a property to copy its variable.
                             </CardDescription>
                         </div>
-                        <LogSampleSelector onSelect={(payload) => setSamplePayload(payload)} />
+                        <LogSampleSelector onSelect={(payload, detectedEventType) => {
+                            setSamplePayload(payload);
+                            if (detectedEventType) {
+                                setEventType(detectedEventType);
+                            }
+                        }} />
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <Textarea
