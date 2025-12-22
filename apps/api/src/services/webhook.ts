@@ -86,19 +86,44 @@ export async function processWebhook(
     // Determine which template to use based on event type
     let templateId = endpoint.templateId;
 
+    console.log('[Webhook Debug] Event type from header:', eventType);
+    console.log('[Webhook Debug] Default templateId:', templateId);
+    console.log('[Webhook Debug] eventTemplates raw:', endpoint.eventTemplates);
+
     if (eventType && endpoint.eventTemplates) {
         try {
             const eventTemplates: Record<string, string> = JSON.parse(endpoint.eventTemplates);
+            console.log('[Webhook Debug] Parsed eventTemplates:', eventTemplates);
             if (eventTemplates[eventType]) {
                 templateId = eventTemplates[eventType];
+                console.log('[Webhook Debug] Using event-specific template:', templateId);
+            } else {
+                console.log('[Webhook Debug] No mapping for this event type, using default');
             }
-        } catch {
+        } catch (e) {
+            console.log('[Webhook Debug] Failed to parse eventTemplates:', e);
             // Invalid JSON, use default template
         }
     }
 
+    // Smart capture: if we have event routing configured but no template for this event, capture it
+    const hasEventRouting = endpoint.eventTemplates && Object.keys(JSON.parse(endpoint.eventTemplates || '{}')).length > 0;
+
+    if (!templateId && hasEventRouting && eventType) {
+        console.log('[Webhook Debug] Unknown event type with event routing - capturing for later');
+        await db.insert(logs).values({
+            id: logId,
+            endpointId: endpoint.id,
+            requestBody,
+            requestHeaders,
+            status: 'captured',
+        });
+        return { success: true, logId };
+    }
+
     // If no template configured, use raw passthrough
     if (!templateId) {
+        console.log('[Webhook Debug] No template, using raw passthrough');
         return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody, requestHeaders);
     }
 
@@ -108,6 +133,7 @@ export async function processWebhook(
     });
 
     if (!template) {
+        console.log('[Webhook Debug] Template not found, using raw passthrough');
         return await sendToDiscord(endpoint.discordWebhookUrl, payload, logId, endpoint.id, requestBody, requestHeaders);
     }
 

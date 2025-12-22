@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { getEndpoint, updateEndpoint, getTemplates, createTemplate, type Endpoint, type Template } from '@/lib/api';
+import { getEndpoint, updateEndpoint, getTemplates, createTemplate, getLogs, type Endpoint, type Template } from '@/lib/api';
 import { Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { JsonTreeViewer } from '@/components/json-tree-viewer';
@@ -52,6 +52,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     const [newEventType, setNewEventType] = useState('');
     const [newEventTemplateId, setNewEventTemplateId] = useState('');
     const [newIgnoredEvent, setNewIgnoredEvent] = useState('');
+    const [knownEventTypes, setKnownEventTypes] = useState<string[]>([]);
 
     // Embed builder state
     const [embedConfig, setEmbedConfig] = useState<EmbedConfig>({});
@@ -119,6 +120,28 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                         // ignore parse errors
                     }
                 }
+            }
+        }
+
+        // Fetch logs to extract known event types
+        if (endpointRes.data) {
+            const logsRes = await getLogs({ endpointId: endpointRes.data.id, limit: 100 });
+            if (logsRes.success && logsRes.data) {
+                const eventTypes = new Set<string>();
+                for (const log of logsRes.data) {
+                    if (log.requestHeaders) {
+                        try {
+                            const headers = JSON.parse(log.requestHeaders);
+                            const eventType = headers['x-webhook-event'] || headers['X-Webhook-Event'];
+                            if (eventType) {
+                                eventTypes.add(eventType);
+                            }
+                        } catch {
+                            // ignore parse errors
+                        }
+                    }
+                }
+                setKnownEventTypes(Array.from(eventTypes).sort());
             }
         }
 
@@ -332,7 +355,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                                 <code className="text-sm text-purple-400">{eventType}</code>
                                                 <span className="text-slate-500">→</span>
                                                 <span className="text-sm text-slate-300">
-                                                    {templates.find(t => t.id === templateId)?.name || 'Unknown'}
+                                                    {templates.find(t => t.id === templateId)?.name || `未知模板 (${templateId})`}
                                                 </span>
                                                 <button
                                                     type="button"
@@ -356,12 +379,29 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,auto] gap-2 items-end">
                                         <div>
                                             <label className="text-xs text-slate-500 mb-1 block">當事件類型是...</label>
-                                            <Input
-                                                placeholder="例: POST_CREATE"
-                                                value={newEventType}
-                                                onChange={(e) => setNewEventType(e.target.value)}
-                                                className="bg-slate-800 border-slate-700"
-                                            />
+                                            {knownEventTypes.length > 0 ? (
+                                                <select
+                                                    value={newEventType}
+                                                    onChange={(e) => setNewEventType(e.target.value)}
+                                                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                                                >
+                                                    <option value="">選擇事件類型</option>
+                                                    {knownEventTypes
+                                                        .filter(et => !eventTemplates[et]) // 過濾已經設定過的
+                                                        .map((eventType) => (
+                                                            <option key={eventType} value={eventType}>
+                                                                {eventType}
+                                                            </option>
+                                                        ))}
+                                                </select>
+                                            ) : (
+                                                <Input
+                                                    placeholder="例: POST_CREATE (尚無已記錄事件)"
+                                                    value={newEventType}
+                                                    onChange={(e) => setNewEventType(e.target.value)}
+                                                    className="bg-slate-800 border-slate-700"
+                                                />
+                                            )}
                                         </div>
                                         <div>
                                             <label className="text-xs text-slate-500 mb-1 block">使用這個模板...</label>
