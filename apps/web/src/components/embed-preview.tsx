@@ -32,10 +32,10 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
     const colorHex = `#${color.toString(16).padStart(6, '0')}`;
 
     return (
-        <div className="bg-[#313338] rounded-lg p-4">
+        <div className="bg-background rounded-lg p-4">
             {/* Discord-style embed */}
             <div
-                className="bg-[#2b2d31] rounded-[4px] overflow-hidden border-l-4"
+                className="bg-card rounded-[4px] overflow-hidden border-l-4"
                 style={{ borderLeftColor: colorHex }}
             >
                 <div className="flex">
@@ -48,11 +48,11 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
                                     <img
                                         src={resolveVariable(config.author.iconUrl)}
                                         alt=""
-                                        className="w-6 h-6 rounded-full object-cover bg-slate-600"
+                                        className="w-6 h-6 rounded-full object-cover bg-secondary"
                                         onError={(e) => (e.currentTarget.style.display = 'none')}
                                     />
                                 )}
-                                <span className="text-xs text-slate-300 font-medium">
+                                <span className="text-xs text-secondary-foreground font-medium">
                                     {resolveVariable(config.author.name)}
                                 </span>
                             </div>
@@ -60,14 +60,14 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
 
                         {/* Title */}
                         {config.title && (
-                            <div className="text-[#00a8fc] font-semibold text-sm hover:underline cursor-pointer">
+                            <div className="text-primary font-semibold text-sm hover:underline cursor-pointer">
                                 {resolveVariable(config.title)}
                             </div>
                         )}
 
                         {/* Description */}
                         {config.description && (
-                            <div className="text-slate-300 text-sm whitespace-pre-wrap">
+                            <div className="text-secondary-foreground text-sm whitespace-pre-wrap">
                                 {resolveVariable(config.description)}
                             </div>
                         )}
@@ -87,10 +87,10 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
                                         key={index}
                                         className={field.inline ? '' : 'col-span-3'}
                                     >
-                                        <div className="text-xs font-semibold text-slate-200">
+                                        <div className="text-xs font-semibold text-foreground">
                                             {resolveVariable(field.name)}
                                         </div>
-                                        <div className="text-sm text-slate-400">
+                                        <div className="text-sm text-muted-foreground">
                                             {resolveVariable(field.value)}
                                         </div>
                                     </div>
@@ -104,7 +104,7 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
                                 <img
                                     src={resolveVariable(config.image.url)}
                                     alt=""
-                                    className="max-w-full max-h-64 rounded object-cover bg-slate-600"
+                                    className="max-w-full max-h-64 rounded object-cover bg-secondary"
                                     onError={(e) => (e.currentTarget.style.display = 'none')}
                                 />
                             </div>
@@ -112,12 +112,12 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
 
                         {/* Footer */}
                         {(config.footer?.text || config.timestamp) && (
-                            <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
+                            <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                                 {config.footer?.iconUrl && (
                                     <img
                                         src={resolveVariable(config.footer.iconUrl)}
                                         alt=""
-                                        className="w-5 h-5 rounded-full object-cover bg-slate-600"
+                                        className="w-5 h-5 rounded-full object-cover bg-secondary"
                                         onError={(e) => (e.currentTarget.style.display = 'none')}
                                     />
                                 )}
@@ -138,7 +138,7 @@ export function EmbedPreview({ config, data }: EmbedPreviewProps) {
                             <img
                                 src={resolveVariable(config.thumbnail.url)}
                                 alt=""
-                                className="w-20 h-20 rounded object-cover bg-slate-600"
+                                className="w-20 h-20 rounded object-cover bg-secondary"
                                 onError={(e) => (e.currentTarget.style.display = 'none')}
                             />
                         </div>

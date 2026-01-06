@@ -62,8 +62,8 @@ export default function DashboardPage() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white">Dashboard</h1>
-                <p className="text-slate-400 mt-1 text-sm">Overview of your webhook relay</p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h1>
+                <p className="text-muted-foreground mt-1 text-sm">Overview of your webhook relay</p>
             </div>
 
             {/* Stats Grid */}
@@ -84,7 +84,7 @@ export default function DashboardPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-slate-300 text-sm">
+                        <p className="text-muted-foreground text-sm">
                             These endpoints are in capture mode and have received payloads. Configure them to start forwarding to Discord.
                         </p>
                         <div className="mt-3 space-y-2">
@@ -94,10 +94,10 @@ export default function DashboardPage() {
                                     <Link
                                         key={endpoint.id}
                                         href={`/endpoints/${endpoint.id}`}
-                                        className="block p-3 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors"
+                                        className="block p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
                                     >
                                         <div className="flex items-center justify-between">
-                                            <span className="font-medium text-white">{endpoint.name}</span>
+                                            <span className="font-medium text-foreground">{endpoint.name}</span>
                                             <Badge variant="outline" className="border-yellow-500/50 text-yellow-400">
                                                 Configure Template
                                             </Badge>
@@ -111,28 +111,28 @@ export default function DashboardPage() {
             }
 
             {/* Recent Logs */}
-            <Card className="border-slate-700/50 bg-slate-800/30">
+            <Card className="border-border bg-card">
                 <CardHeader>
-                    <CardTitle className="text-white">Recent Activity</CardTitle>
+                    <CardTitle className="text-foreground">Recent Activity</CardTitle>
                     <CardDescription>Last 10 webhook requests</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {recentLogs.length === 0 ? (
-                        <p className="text-slate-400 text-center py-8">No activity yet</p>
+                        <p className="text-muted-foreground text-center py-8">No activity yet</p>
                     ) : (
                         <div className="space-y-2">
                             {recentLogs.map((log) => (
                                 <div
                                     key={log.id}
-                                    className="flex items-center justify-between p-3 rounded-lg bg-slate-900/50"
+                                    className="flex items-center justify-between p-3 rounded-lg bg-secondary/50"
                                 >
                                     <div className="flex items-center gap-3">
                                         <StatusIcon status={log.status} />
-                                        <span className="text-slate-300 font-mono text-sm">
+                                        <span className="text-muted-foreground font-mono text-sm">
                                             {endpoints.find((e) => e.id === log.endpointId)?.name || 'Unknown'}
                                         </span>
                                     </div>
-                                    <span className="text-slate-500 text-sm">
+                                    <span className="text-muted-foreground text-sm">
                                         {new Date(log.createdAt).toLocaleString()}
                                     </span>
                                 </div>
@@ -149,29 +149,29 @@ function StatCard({
     title,
     value,
     icon: Icon,
-    color = 'purple',
+    color = 'primary',
 }: {
     title: string;
     value: number;
     icon: React.ComponentType<{ className?: string }>;
-    color?: 'purple' | 'green' | 'yellow' | 'blue';
+    color?: 'primary' | 'green' | 'yellow' | 'blue';
 }) {
     const colorClasses = {
-        purple: 'from-purple-500/20 to-pink-500/20 border-purple-500/30 text-purple-400',
-        green: 'from-green-500/20 to-emerald-500/20 border-green-500/30 text-green-400',
-        yellow: 'from-yellow-500/20 to-orange-500/20 border-yellow-500/30 text-yellow-400',
-        blue: 'from-blue-500/20 to-cyan-500/20 border-blue-500/30 text-blue-400',
+        primary: 'bg-primary/10 border-primary/30 text-primary',
+        green: 'bg-green-500/10 border-green-500/30 text-green-400',
+        yellow: 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400',
+        blue: 'bg-blue-500/10 border-blue-500/30 text-blue-400',
     };
 
     return (
-        <Card className={`bg-gradient-to-br ${colorClasses[color].split(' ').slice(0, 3).join(' ')} border`}>
-            <CardContent className="p-6">
+        <Card className={`${colorClasses[color].split(' ').slice(0, 2).join(' ')} border`}>
+            <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <p className="text-slate-400 text-sm">{title}</p>
-                        <p className="text-3xl font-bold text-white mt-1">{value}</p>
+                        <p className="text-muted-foreground text-xs sm:text-sm">{title}</p>
+                        <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{value}</p>
                     </div>
-                    <Icon className={`w-8 h-8 ${colorClasses[color].split(' ').pop()}`} />
+                    <Icon className={`w-6 h-6 sm:w-8 sm:h-8 ${colorClasses[color].split(' ').pop()}`} />
                 </div>
             </CardContent>
         </Card>

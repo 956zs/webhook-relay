@@ -30,13 +30,13 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-            <Card className="w-full max-w-md border-purple-500/20 bg-slate-900/50 backdrop-blur-xl">
+        <div className="min-h-screen flex items-center justify-center bg-background">
+            <Card className="w-full max-w-md border-primary/20 bg-card/50 backdrop-blur-xl">
                 <CardHeader className="text-center">
-                    <CardTitle className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    <CardTitle className="text-3xl font-bold text-primary">
                         Webhook Relay
                     </CardTitle>
-                    <CardDescription className="text-slate-400">
+                    <CardDescription className="text-muted-foreground">
                         Transform any webhook to Discord embeds
                     </CardDescription>
                 </CardHeader>
@@ -50,7 +50,7 @@ export default function LoginPage() {
                                 placeholder="Enter password..."
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="bg-slate-800/50 border-slate-700"
+                                className="bg-secondary/50 border-border"
                                 autoFocus
                             />
                         </div>
@@ -59,7 +59,7 @@ export default function LoginPage() {
                         )}
                         <Button
                             type="submit"
-                            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                            className="w-full"
                             disabled={isLoading}
                         >
                             {isLoading ? 'Signing in...' : 'Sign In'}

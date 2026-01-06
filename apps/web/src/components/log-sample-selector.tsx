@@ -102,7 +102,7 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2 border-slate-600">
+                <Button variant="outline" className="gap-2 border-border">
                     <Database className="w-4 h-4" />
                     Load from Logs
                 </Button>
@@ -118,16 +118,16 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                 <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
                     {/* Endpoint Selector */}
                     <div className="space-y-2">
-                        <label className="text-sm text-slate-400">Select Endpoint</label>
+                        <label className="text-sm text-muted-foreground">Select Endpoint</label>
                         <Select value={selectedEndpointId} onValueChange={setSelectedEndpointId}>
-                            <SelectTrigger className="bg-slate-800 border-slate-700">
+                            <SelectTrigger className="bg-input border-border">
                                 <SelectValue placeholder="Choose an endpoint..." />
                             </SelectTrigger>
                             <SelectContent>
                                 {endpoints.length === 0 ? (
-                                    <div className="py-6 text-center text-slate-400">
+                                    <div className="py-6 text-center text-muted-foreground">
                                         <p className="text-sm">No endpoints yet</p>
-                                        <p className="text-xs text-slate-500 mt-1">Create an endpoint first</p>
+                                        <p className="text-xs text-muted-foreground/70 mt-1">Create an endpoint first</p>
                                     </div>
                                 ) : (
                                     endpoints.map((ep) => (
@@ -143,11 +143,11 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                     {/* Empty State when no endpoint selected */}
                     {!selectedEndpointId && (
                         <div className="flex-1 flex flex-col items-center justify-center py-12 text-center">
-                            <div className="w-16 h-16 rounded-full bg-slate-700/50 flex items-center justify-center mb-4">
-                                <Database className="w-8 h-8 text-slate-500" />
+                            <div className="w-16 h-16 rounded-full bg-secondary/50 flex items-center justify-center mb-4">
+                                <Database className="w-8 h-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-400 font-medium">Select an endpoint</p>
-                            <p className="text-slate-500 text-sm mt-1">
+                            <p className="text-muted-foreground font-medium">Select an endpoint</p>
+                            <p className="text-muted-foreground/70 text-sm mt-1">
                                 Choose an endpoint above to view logged requests
                             </p>
                         </div>
@@ -157,14 +157,14 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                     {selectedEndpointId && (
                         <div className="flex-1 overflow-auto space-y-3">
                             {isLoadingLogs ? (
-                                <div className="text-center py-8 text-slate-400">Loading logs...</div>
+                                <div className="text-center py-8 text-muted-foreground">Loading logs...</div>
                             ) : Object.keys(groupedLogs).length === 0 || logs.length === 0 ? (
                                 <div className="flex-1 flex flex-col items-center justify-center py-12 text-center">
-                                    <div className="w-16 h-16 rounded-full bg-slate-700/50 flex items-center justify-center mb-4">
-                                        <FileJson className="w-8 h-8 text-slate-500" />
+                                    <div className="w-16 h-16 rounded-full bg-secondary/50 flex items-center justify-center mb-4">
+                                        <FileJson className="w-8 h-8 text-muted-foreground" />
                                     </div>
-                                    <p className="text-slate-400 font-medium">No logs found</p>
-                                    <p className="text-slate-500 text-sm mt-1">
+                                    <p className="text-muted-foreground font-medium">No logs found</p>
+                                    <p className="text-muted-foreground/70 text-sm mt-1">
                                         This endpoint hasn't received any webhooks yet
                                     </p>
                                 </div>
@@ -173,10 +173,10 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                                     eventLogs.length > 0 && (
                                         <div key={eventType} className="space-y-2">
                                             <div className="flex items-center gap-2">
-                                                <Badge variant="outline" className="text-purple-400 border-purple-400/50">
+                                                <Badge variant="outline" className="text-primary border-primary/50">
                                                     {eventType}
                                                 </Badge>
-                                                <span className="text-slate-500 text-xs">
+                                                <span className="text-muted-foreground text-xs">
                                                     {eventLogs.length} {eventLogs.length === 1 ? 'log' : 'logs'}
                                                 </span>
                                             </div>
@@ -185,22 +185,22 @@ export function LogSampleSelector({ onSelect }: LogSampleSelectorProps) {
                                                     <button
                                                         key={log.id}
                                                         onClick={() => handleSelectLog(log, eventType)}
-                                                        className="w-full flex items-center gap-3 p-2.5 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors text-left border border-slate-700/50"
+                                                        className="w-full flex items-center gap-3 p-2.5 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors text-left border border-border/50"
                                                     >
-                                                        <FileJson className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                                                        <FileJson className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-sm text-slate-300 truncate font-mono">
+                                                            <p className="text-sm text-foreground truncate font-mono">
                                                                 {log.requestBody.slice(0, 60)}...
                                                             </p>
-                                                            <p className="text-xs text-slate-500">
+                                                            <p className="text-xs text-muted-foreground">
                                                                 {new Date(log.createdAt).toLocaleString()}
                                                             </p>
                                                         </div>
-                                                        <ChevronRight className="w-4 h-4 text-slate-500" />
+                                                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
                                                     </button>
                                                 ))}
                                                 {eventLogs.length > 5 && (
-                                                    <p className="text-xs text-slate-500 pl-2">
+                                                    <p className="text-xs text-muted-foreground pl-2">
                                                         +{eventLogs.length - 5} more logs
                                                     </p>
                                                 )}

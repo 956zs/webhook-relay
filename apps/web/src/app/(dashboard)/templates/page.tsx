@@ -39,11 +39,11 @@ export default function TemplatesPage() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Templates</h1>
-                    <p className="text-slate-400 mt-1 text-sm">Reusable embed configurations</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Templates</h1>
+                    <p className="text-muted-foreground mt-1 text-sm">Reusable embed configurations</p>
                 </div>
                 <Link href="/templates/new">
-                    <Button size="sm" className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2">
+                    <Button size="sm" className="gap-2">
                         <Plus className="w-4 h-4" />
                         <span className="hidden sm:inline">Create Template</span>
                         <span className="sm:hidden">Create</span>
@@ -53,21 +53,21 @@ export default function TemplatesPage() {
 
             <div className="grid gap-4">
                 {templates.length === 0 ? (
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardContent className="py-12 text-center">
-                            <p className="text-slate-400">No templates yet. Create your first one!</p>
+                            <p className="text-muted-foreground">No templates yet. Create your first one!</p>
                         </CardContent>
                     </Card>
                 ) : (
                     templates.map((template) => (
-                        <Card key={template.id} className="border-slate-700/50 bg-slate-800/30 hover:bg-slate-800/50 transition-colors">
+                        <Card key={template.id} className="border-border bg-card/30 hover:bg-card/50 transition-colors">
                             <CardContent className="p-4 sm:p-6">
                                 <div className="space-y-3">
                                     {/* Name and badges */}
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="text-base sm:text-lg font-semibold text-white">{template.name}</h3>
+                                        <h3 className="text-base sm:text-lg font-semibold text-foreground">{template.name}</h3>
                                         {template.isBuiltin && (
-                                            <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 gap-1 text-xs">
+                                            <Badge className="bg-primary/20 text-primary border-primary/30 gap-1 text-xs">
                                                 <Star className="w-3 h-3" />
                                                 Built-in
                                             </Badge>
@@ -80,17 +80,17 @@ export default function TemplatesPage() {
                                     </div>
 
                                     {template.description && (
-                                        <p className="text-slate-400 text-sm">{template.description}</p>
+                                        <p className="text-muted-foreground text-sm">{template.description}</p>
                                     )}
 
-                                    <p className="text-slate-500 text-xs">
+                                    <p className="text-muted-foreground/70 text-xs">
                                         Created: {new Date(template.createdAt).toLocaleDateString()}
                                     </p>
 
                                     {/* Action buttons */}
                                     <div className="flex gap-2 pt-1">
                                         <Link href={`/templates/${template.id}`}>
-                                            <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:text-white gap-1.5">
+                                            <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground gap-1.5">
                                                 <Pencil className="w-4 h-4" />
                                                 <span className="hidden sm:inline">Edit</span>
                                             </Button>

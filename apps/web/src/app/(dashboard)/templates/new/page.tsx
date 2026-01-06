@@ -115,8 +115,8 @@ export default function NewTemplatePage() {
                         <ArrowLeft className="w-4 h-4" />
                     </Button>
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-white">Create Template</h1>
-                        <p className="text-slate-400 mt-1 text-sm sm:text-base">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Create Template</h1>
+                        <p className="text-muted-foreground mt-1 text-sm sm:text-base">
                             Design a reusable Discord embed configuration
                         </p>
                     </div>
@@ -125,7 +125,7 @@ export default function NewTemplatePage() {
                     <Button
                         variant="outline"
                         size="sm"
-                        className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                        className="gap-2 border-primary/50 text-primary hover:bg-primary/10"
                         onClick={handleAIGenerate}
                         disabled={isGenerating}
                     >
@@ -141,7 +141,7 @@ export default function NewTemplatePage() {
                         onClick={handleSave}
                         disabled={isSaving}
                         size="sm"
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2"
+                        className="gap-2"
                     >
                         <Save className="w-4 h-4" />
                         <span className="hidden sm:inline">{isSaving ? 'Saving...' : 'Save Template'}</span>
@@ -151,9 +151,9 @@ export default function NewTemplatePage() {
             </div>
 
             {/* Basic Info */}
-            <Card className="border-slate-700/50 bg-slate-800/30">
+            <Card className="border-border bg-card/30">
                 <CardHeader>
-                    <CardTitle className="text-white">Template Info</CardTitle>
+                    <CardTitle className="text-foreground">Template Info</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -164,7 +164,7 @@ export default function NewTemplatePage() {
                                 placeholder="e.g., Blog Post Notification"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                             />
                         </div>
                         <div className="space-y-2">
@@ -174,7 +174,7 @@ export default function NewTemplatePage() {
                                 placeholder="e.g., push, issues.opened"
                                 value={eventType}
                                 onChange={(e) => setEventType(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                             />
                         </div>
                         <div className="space-y-2">
@@ -184,7 +184,7 @@ export default function NewTemplatePage() {
                                 placeholder="Optional description"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                             />
                         </div>
                     </div>
@@ -193,10 +193,10 @@ export default function NewTemplatePage() {
 
             <div className="grid lg:grid-cols-2 gap-6">
                 {/* Left Panel: Sample Payload */}
-                <Card className="border-slate-700/50 bg-slate-800/30">
+                <Card className="border-border bg-card/30">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
-                            <CardTitle className="text-white text-lg">Sample Payload</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Sample Payload</CardTitle>
                             <CardDescription>
                                 Paste a sample JSON or click a property to copy its variable.
                             </CardDescription>
@@ -210,7 +210,7 @@ export default function NewTemplatePage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <Textarea
-                            className="font-mono text-sm bg-slate-900 border-slate-700 min-h-[120px]"
+                            className="font-mono text-sm bg-background border-border min-h-[120px]"
                             placeholder='{"title": "Hello", "author": {"name": "John"}}'
                             value={JSON.stringify(samplePayload, null, 2)}
                             onChange={(e) => {
@@ -221,15 +221,15 @@ export default function NewTemplatePage() {
                                 }
                             }}
                         />
-                        <div className="border-t border-slate-700 pt-4">
-                            <p className="text-slate-500 text-sm mb-2">Property Tree (click to copy variable):</p>
+                        <div className="border-t border-border pt-4">
+                            <p className="text-muted-foreground text-sm mb-2">Property Tree (click to copy variable):</p>
                             {Object.keys(samplePayload).length > 0 ? (
                                 <JsonTreeViewer
                                     data={samplePayload}
                                     onPropertyClick={handleVariableClick}
                                 />
                             ) : (
-                                <p className="text-slate-400 text-sm">Paste JSON above to see property tree</p>
+                                <p className="text-muted-foreground text-sm">Paste JSON above to see property tree</p>
                             )}
                         </div>
                     </CardContent>
@@ -237,9 +237,9 @@ export default function NewTemplatePage() {
 
                 {/* Right Panel: Embed Builder & Preview */}
                 <div className="space-y-4">
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-white text-lg">Embed Builder</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Embed Builder</CardTitle>
                             <CardDescription>
                                 Configure your Discord embed. Use {'{{path}}'} syntax for variables.
                             </CardDescription>
@@ -252,9 +252,9 @@ export default function NewTemplatePage() {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-white text-lg">Preview</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Preview</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <EmbedPreview config={embedConfig} data={samplePayload} />

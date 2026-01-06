@@ -41,8 +41,8 @@ export default function DashboardLayout({
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-slate-900">
-                <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+            <div className="min-h-screen flex items-center justify-center bg-background">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
         );
     }
@@ -60,16 +60,16 @@ export default function DashboardLayout({
     ];
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 overflow-x-hidden">
+        <div className="min-h-screen bg-background overflow-x-hidden">
             {/* Mobile Header */}
-            <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-slate-900/95 backdrop-blur-xl border-b border-slate-700/50 z-50 flex items-center justify-between px-4">
-                <h1 className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+            <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-card/95 backdrop-blur-xl border-b border-border z-50 flex items-center justify-between px-4">
+                <h1 className="text-lg font-bold text-primary">
                     Webhook Relay
                 </h1>
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="text-slate-300"
+                    className="text-muted-foreground"
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                 >
                     {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -85,9 +85,9 @@ export default function DashboardLayout({
             )}
 
             {/* Sidebar */}
-            <aside className={`fixed left-0 top-0 h-full w-64 bg-slate-900/95 backdrop-blur-xl border-r border-slate-700/50 p-4 z-50 transform transition-transform duration-200 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
+            <aside className={`fixed left-0 top-0 h-full w-64 bg-card/95 backdrop-blur-xl border-r border-border p-4 z-50 transform transition-transform duration-200 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
                 <div className="mb-8 hidden lg:block">
-                    <h1 className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    <h1 className="text-xl font-bold text-primary">
                         Webhook Relay
                     </h1>
                 </div>
@@ -105,7 +105,7 @@ export default function DashboardLayout({
                 <div className="absolute bottom-4 left-4 right-4">
                     <Button
                         variant="ghost"
-                        className="w-full text-slate-400 hover:text-white hover:bg-slate-800 justify-start gap-3"
+                        className="w-full text-muted-foreground hover:text-foreground hover:bg-accent justify-start gap-3"
                         onClick={logout}
                     >
                         <LogOut className="w-5 h-5" />
@@ -120,12 +120,12 @@ export default function DashboardLayout({
             </main>
 
             {/* Mobile Bottom Navigation */}
-            <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-slate-900/95 backdrop-blur-xl border-t border-slate-700/50 flex items-center justify-around z-40">
+            <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-card/95 backdrop-blur-xl border-t border-border flex items-center justify-around z-40">
                 {navItems.slice(0, 5).map((item) => (
                     <Link
                         key={item.href}
                         href={item.href}
-                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${item.active ? 'text-purple-400' : 'text-slate-400'}`}
+                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${item.active ? 'text-primary' : 'text-muted-foreground'}`}
                     >
                         <item.icon className="w-5 h-5" />
                         <span className="text-xs">{item.label}</span>
@@ -151,8 +151,8 @@ function NavLink({
         <Link
             href={href}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors ${active
-                ? 'bg-purple-500/20 text-purple-300'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
+                ? 'bg-primary/15 text-primary'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                 }`}
         >
             <Icon className="w-5 h-5" />

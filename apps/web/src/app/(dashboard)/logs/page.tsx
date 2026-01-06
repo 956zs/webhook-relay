@@ -83,8 +83,8 @@ export default function LogsPage() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Logs</h1>
-                    <p className="text-slate-400 mt-1 text-sm">Webhook request history</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Logs</h1>
+                    <p className="text-muted-foreground mt-1 text-sm">Webhook request history</p>
                 </div>
                 <Button
                     variant="outline"
@@ -99,13 +99,13 @@ export default function LogsPage() {
             </div>
 
             {/* Filters */}
-            <Card className="border-slate-700/50 bg-slate-800/30">
+            <Card className="border-border bg-card/30">
                 <CardContent className="p-3 sm:p-4">
                     <div className="flex flex-col sm:flex-row gap-3">
                         <select
                             value={filter.status}
                             onChange={(e) => setFilter({ ...filter, status: e.target.value })}
-                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 w-full sm:w-auto"
+                            className="bg-input border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground w-full sm:w-auto"
                         >
                             <option value="">All Statuses</option>
                             <option value="success">Success</option>
@@ -115,7 +115,7 @@ export default function LogsPage() {
                         <select
                             value={filter.endpointId}
                             onChange={(e) => setFilter({ ...filter, endpointId: e.target.value })}
-                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 w-full sm:w-auto"
+                            className="bg-input border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground w-full sm:w-auto"
                         >
                             <option value="">All Endpoints</option>
                             {endpoints.map((ep) => (
@@ -129,20 +129,20 @@ export default function LogsPage() {
             </Card>
 
             {/* Logs Table */}
-            <Card className="border-slate-700/50 bg-slate-800/30">
+            <Card className="border-border bg-card/30">
                 <CardContent className="p-0 overflow-x-auto">
                     {logs.length === 0 ? (
-                        <div className="py-12 text-center text-slate-400">No logs found</div>
+                        <div className="py-12 text-center text-muted-foreground">No logs found</div>
                     ) : (
                         <Table>
                             <TableHeader>
-                                <TableRow className="border-slate-700/50 hover:bg-transparent">
-                                    <TableHead className="text-slate-400 w-8"></TableHead>
-                                    <TableHead className="text-slate-400">Status</TableHead>
-                                    <TableHead className="text-slate-400">Endpoint</TableHead>
-                                    <TableHead className="text-slate-400">Time</TableHead>
-                                    <TableHead className="text-slate-400">Response</TableHead>
-                                    <TableHead className="text-slate-400"></TableHead>
+                                <TableRow className="border-border hover:bg-transparent">
+                                    <TableHead className="text-muted-foreground w-8"></TableHead>
+                                    <TableHead className="text-muted-foreground">Status</TableHead>
+                                    <TableHead className="text-muted-foreground">Endpoint</TableHead>
+                                    <TableHead className="text-muted-foreground">Time</TableHead>
+                                    <TableHead className="text-muted-foreground">Response</TableHead>
+                                    <TableHead className="text-muted-foreground"></TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -150,26 +150,26 @@ export default function LogsPage() {
                                     <>
                                         <TableRow
                                             key={log.id}
-                                            className="border-slate-700/50 cursor-pointer hover:bg-slate-800/50"
+                                            className="border-border cursor-pointer hover:bg-secondary/50"
                                             onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)}
                                         >
                                             <TableCell>
                                                 {expandedLog === log.id ? (
-                                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
                                                 ) : (
-                                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
                                                 )}
                                             </TableCell>
                                             <TableCell>
                                                 <StatusBadge status={log.status} />
                                             </TableCell>
-                                            <TableCell className="text-slate-300">
+                                            <TableCell className="text-foreground">
                                                 {endpoints.find((e) => e.id === log.endpointId)?.name || 'Unknown'}
                                             </TableCell>
-                                            <TableCell className="text-slate-400 text-sm">
+                                            <TableCell className="text-muted-foreground text-sm">
                                                 {new Date(log.createdAt).toLocaleString()}
                                             </TableCell>
-                                            <TableCell className="text-slate-400 text-sm">
+                                            <TableCell className="text-muted-foreground text-sm">
                                                 {log.responseStatus || '-'}
                                             </TableCell>
                                             <TableCell>
@@ -192,34 +192,34 @@ export default function LogsPage() {
                                             </TableCell>
                                         </TableRow>
                                         {expandedLog === log.id && (
-                                            <TableRow className="border-slate-700/50 bg-slate-900/50">
+                                            <TableRow className="border-border bg-background/50">
                                                 <TableCell colSpan={6}>
                                                     <div className="space-y-4 p-4">
                                                         {log.requestHeaders && (
                                                             <div>
-                                                                <span className="text-slate-500 text-sm">Request Headers:</span>
-                                                                <pre className="mt-1 p-3 bg-slate-950 rounded-lg text-xs text-slate-300 overflow-auto max-h-40">
+                                                                <span className="text-muted-foreground text-sm">Request Headers:</span>
+                                                                <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
                                                                     {JSON.stringify(JSON.parse(log.requestHeaders), null, 2)}
                                                                 </pre>
                                                             </div>
                                                         )}
                                                         <div>
-                                                            <span className="text-slate-500 text-sm">Request Body:</span>
-                                                            <pre className="mt-1 p-3 bg-slate-950 rounded-lg text-xs text-slate-300 overflow-auto max-h-40">
+                                                            <span className="text-muted-foreground text-sm">Request Body:</span>
+                                                            <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
                                                                 {JSON.stringify(JSON.parse(log.requestBody), null, 2)}
                                                             </pre>
                                                         </div>
                                                         {log.transformedPayload && (
                                                             <div>
-                                                                <span className="text-slate-500 text-sm">Transformed Payload:</span>
-                                                                <pre className="mt-1 p-3 bg-slate-950 rounded-lg text-xs text-slate-300 overflow-auto max-h-40">
+                                                                <span className="text-muted-foreground text-sm">Transformed Payload:</span>
+                                                                <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
                                                                     {JSON.stringify(JSON.parse(log.transformedPayload), null, 2)}
                                                                 </pre>
                                                             </div>
                                                         )}
                                                         {log.errorMessage && (
                                                             <div>
-                                                                <span className="text-slate-500 text-sm">Error:</span>
+                                                                <span className="text-muted-foreground text-sm">Error:</span>
                                                                 <pre className="mt-1 p-3 bg-red-950/50 rounded-lg text-xs text-red-300 overflow-auto">
                                                                     {log.errorMessage}
                                                                 </pre>
@@ -248,7 +248,7 @@ export default function LogsPage() {
                     >
                         Previous
                     </Button>
-                    <span className="px-4 py-2 text-slate-400">
+                    <span className="px-4 py-2 text-muted-foreground">
                         Page {page} of {totalPages}
                     </span>
                     <Button

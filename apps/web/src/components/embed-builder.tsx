@@ -59,7 +59,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     onChange={(e) => updateConfig({ title: e.target.value })}
                     onFocus={() => onFieldFocus?.('title')}
                     onBlur={() => onFieldFocus?.(null)}
-                    className="bg-slate-900 border-slate-700"
+                    className="bg-background border-border"
                 />
             </div>
 
@@ -73,7 +73,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     onChange={(e) => updateConfig({ description: e.target.value })}
                     onFocus={() => onFieldFocus?.('description')}
                     onBlur={() => onFieldFocus?.(null)}
-                    className="bg-slate-900 border-slate-700 min-h-[80px]"
+                    className="bg-background border-border min-h-[80px]"
                 />
             </div>
 
@@ -90,7 +90,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     ].map(({ color, label }) => (
                         <button
                             key={color}
-                            className={`w-8 h-8 rounded-full border-2 transition-transform ${config.color === color ? 'border-white scale-110' : 'border-transparent'
+                            className={`w-8 h-8 rounded-full border-2 transition-transform ${config.color === color ? 'border-foreground scale-110' : 'border-transparent'
                                 }`}
                             style={{ backgroundColor: `#${color.toString(16).padStart(6, '0')}` }}
                             title={label}
@@ -99,7 +99,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     ))}
                     <input
                         type="color"
-                        value={config.color ? `#${config.color.toString(16).padStart(6, '0')}` : '#5865F2'}
+                        value={config.color ? `#${config.color.toString(16).padStart(6, '0')}` : '#6b7280'}
                         onChange={(e) => updateConfig({ color: parseInt(e.target.value.slice(1), 16) })}
                         className="w-8 h-8 rounded border-0 cursor-pointer"
                     />
@@ -113,7 +113,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     checked={config.timestamp || false}
                     onCheckedChange={(checked) => updateConfig({ timestamp: checked === true })}
                 />
-                <Label htmlFor="timestamp" className="text-slate-300 text-sm cursor-pointer">Include Timestamp</Label>
+                <Label htmlFor="timestamp" className="text-muted-foreground text-sm cursor-pointer">Include Timestamp</Label>
             </div>
 
             {/* URL */}
@@ -123,69 +123,69 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     placeholder="https://example.com/{{slug}}"
                     value={config.url || ''}
                     onChange={(e) => updateConfig({ url: e.target.value })}
-                    className="bg-slate-900 border-slate-700"
+                    className="bg-background border-border"
                 />
             </div>
 
             {/* Author Section */}
-            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
-                <Label className="text-slate-300">Author (optional)</Label>
+            <div className="space-y-3 p-3 bg-background/30 rounded-lg border border-border/50">
+                <Label className="text-muted-foreground">Author (optional)</Label>
                 <div className="grid grid-cols-2 gap-2">
                     <Input
                         placeholder="Author name..."
                         value={config.author?.name || ''}
                         onChange={(e) => updateConfig({ author: { ...config.author, name: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                     <Input
                         placeholder="Author URL..."
                         value={config.author?.url || ''}
                         onChange={(e) => updateConfig({ author: { ...config.author, url: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                 </div>
                 <Input
                     placeholder="Author icon URL..."
                     value={config.author?.iconUrl || ''}
                     onChange={(e) => updateConfig({ author: { ...config.author, iconUrl: e.target.value } })}
-                    className="bg-slate-900 border-slate-700"
+                    className="bg-background border-border"
                 />
             </div>
 
             {/* Footer Section */}
-            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
-                <Label className="text-slate-300">Footer (optional)</Label>
+            <div className="space-y-3 p-3 bg-background/30 rounded-lg border border-border/50">
+                <Label className="text-muted-foreground">Footer (optional)</Label>
                 <div className="grid grid-cols-2 gap-2">
                     <Input
                         placeholder="Footer text..."
                         value={config.footer?.text || ''}
                         onChange={(e) => updateConfig({ footer: { ...config.footer, text: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                     <Input
                         placeholder="Footer icon URL..."
                         value={config.footer?.iconUrl || ''}
                         onChange={(e) => updateConfig({ footer: { ...config.footer, iconUrl: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                 </div>
             </div>
 
             {/* Images Section */}
-            <div className="space-y-3 p-3 bg-slate-900/30 rounded-lg border border-slate-700/50">
-                <Label className="text-slate-300">Images (optional)</Label>
+            <div className="space-y-3 p-3 bg-background/30 rounded-lg border border-border/50">
+                <Label className="text-muted-foreground">Images (optional)</Label>
                 <div className="space-y-2">
                     <Input
                         placeholder="Thumbnail URL (small image on right)..."
                         value={config.thumbnail?.url || ''}
                         onChange={(e) => updateConfig({ thumbnail: { url: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                     <Input
                         placeholder="Image URL (large image at bottom)..."
                         value={config.image?.url || ''}
                         onChange={(e) => updateConfig({ image: { url: e.target.value } })}
-                        className="bg-slate-900 border-slate-700"
+                        className="bg-background border-border"
                     />
                 </div>
             </div>
@@ -194,7 +194,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
                     <Label>Fields</Label>
-                    <Button variant="ghost" size="sm" onClick={addField} className="text-purple-400 gap-1">
+                    <Button variant="ghost" size="sm" onClick={addField} className="text-primary gap-1">
                         <Plus className="w-4 h-4" />
                         Add Field
                     </Button>
@@ -203,23 +203,23 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                     {(config.fields || []).map((field, index) => (
                         <div
                             key={index}
-                            className="p-3 bg-slate-900/50 rounded-lg border border-slate-700 space-y-2"
+                            className="p-3 bg-background/50 rounded-lg border border-border space-y-2"
                         >
                             <div className="flex gap-2">
-                                <div className="flex items-center text-slate-500">
+                                <div className="flex items-center text-muted-foreground">
                                     <GripVertical className="w-4 h-4" />
                                 </div>
                                 <Input
                                     placeholder="Field name"
                                     value={field.name}
                                     onChange={(e) => updateField(index, { name: e.target.value })}
-                                    className="bg-slate-800 border-slate-600 flex-1"
+                                    className="bg-input border-border flex-1"
                                 />
                                 <Button
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => removeField(index)}
-                                    className="text-red-400 hover:text-red-300 px-2"
+                                    className="text-destructive hover:text-destructive/80 px-2"
                                 >
                                     <Trash2 className="w-4 h-4" />
                                 </Button>
@@ -228,7 +228,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                                 placeholder="Field value (use {{variable}})"
                                 value={field.value}
                                 onChange={(e) => updateField(index, { value: e.target.value })}
-                                className="bg-slate-800 border-slate-600"
+                                className="bg-input border-border"
                             />
                             <div className="flex items-center gap-2">
                                 <Checkbox
@@ -236,7 +236,7 @@ export function EmbedBuilder({ config, onChange, onFieldFocus }: EmbedBuilderPro
                                     checked={field.inline || false}
                                     onCheckedChange={(checked) => updateField(index, { inline: checked === true })}
                                 />
-                                <Label htmlFor={`inline-${index}`} className="text-slate-400 text-xs cursor-pointer">Inline</Label>
+                                <Label htmlFor={`inline-${index}`} className="text-muted-foreground text-xs cursor-pointer">Inline</Label>
                             </div>
                         </div>
                     ))}

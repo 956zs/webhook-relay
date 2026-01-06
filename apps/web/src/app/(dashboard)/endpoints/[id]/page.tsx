@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { getEndpoint, updateEndpoint, getTemplates, createTemplate, getLogs, type Endpoint, type Template } from '@/lib/api';
 import { Camera } from 'lucide-react';
 import { toast } from 'sonner';
@@ -36,6 +37,10 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     const [templates, setTemplates] = useState<Template[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+
+    // Template creation state
+    const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
+    const [newTemplateName, setNewTemplateName] = useState('');
 
     // Form state
     const [name, setName] = useState('');
@@ -172,20 +177,24 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     }
 
     async function handleCreateTemplate() {
-        const templateName = prompt('Enter template name:');
-        if (!templateName) return;
+        if (!newTemplateName.trim()) {
+            toast.error('請為您的範本命名。');
+            return;
+        }
 
         const res = await createTemplate({
-            name: templateName,
+            name: newTemplateName,
             description: 'Created for ' + name,
             embedConfig: JSON.stringify(embedConfig),
         });
 
         if (res.success && res.data) {
-            toast.success('Template created!');
+            toast.success('範本已建立並套用！');
             setSelectedTemplateId(res.data.id);
             setCaptureMode(false);
             setTemplates([...templates, res.data]);
+            setIsCreateTemplateOpen(false);
+            setNewTemplateName('');
 
             // Save endpoint with new template
             await updateEndpoint(resolvedParams.id, {
@@ -208,7 +217,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     if (isLoading) {
         return (
             <div className="flex items-center justify-center py-12">
-                <div className="animate-pulse text-purple-400">Loading...</div>
+                <div className="animate-pulse text-primary">Loading...</div>
             </div>
         );
     }
@@ -216,9 +225,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
     if (!endpoint) {
         return (
             <div className="text-center py-12">
-                <p className="text-red-400">Endpoint not found</p>
+                <p className="text-muted-foreground">找不到此端點。它可能已被刪除或連結有誤。</p>
                 <Button variant="link" onClick={() => router.push('/endpoints')}>
-                    Back to Endpoints
+                    返回端點列表
                 </Button>
             </div>
         );
@@ -230,8 +239,8 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
         <div className="space-y-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white truncate">{endpoint.name}</h1>
-                    <p className="text-slate-400 mt-1 font-mono text-xs sm:text-sm break-all">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground truncate">{endpoint.name}</h1>
+                    <p className="text-muted-foreground mt-1 font-mono text-xs sm:text-sm break-all">
                         {apiBase}/hook/{endpoint.slug}
                     </p>
                 </div>
@@ -243,7 +252,6 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                         onClick={handleSave}
                         disabled={isSaving}
                         size="sm"
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
                     >
                         {isSaving ? 'Saving...' : 'Save'}
                     </Button>
@@ -251,7 +259,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
             </div>
 
             <Tabs defaultValue={endpoint.capturedPayload ? 'template' : 'settings'} className="space-y-6">
-                <TabsList className="bg-slate-800/50 flex-wrap h-auto gap-1 p-1">
+                <TabsList className="bg-secondary/50 flex-wrap h-auto gap-1 p-1">
                     <TabsTrigger value="settings" className="text-sm">Settings</TabsTrigger>
                     <TabsTrigger value="template" className="text-sm">
                         <span className="hidden sm:inline">Template Builder</span>
@@ -263,9 +271,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                 </TabsList>
 
                 <TabsContent value="settings" className="space-y-4">
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-white">Endpoint Settings</CardTitle>
+                            <CardTitle className="text-foreground">Endpoint Settings</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid sm:grid-cols-2 gap-4">
@@ -275,7 +283,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         id="name"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
-                                        className="bg-slate-800 border-slate-700"
+                                        className="bg-input border border-border"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -284,7 +292,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         id="slug"
                                         value={slug}
                                         onChange={(e) => setSlug(e.target.value)}
-                                        className="bg-slate-800 border-slate-700"
+                                        className="bg-input border border-border"
                                     />
                                 </div>
                             </div>
@@ -294,7 +302,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     id="discordWebhookUrl"
                                     value={discordWebhookUrl}
                                     onChange={(e) => setDiscordWebhookUrl(e.target.value)}
-                                    className="bg-slate-800 border-slate-700"
+                                    className="bg-input border border-border"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -305,9 +313,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     placeholder="Leave empty to disable"
                                     value={secretToken}
                                     onChange={(e) => setSecretToken(e.target.value)}
-                                    className="bg-slate-800 border-slate-700"
+                                    className="bg-input border border-border"
                                 />
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-muted-foreground">
                                     If set, incoming requests must include X-Webhook-Secret header
                                 </p>
                             </div>
@@ -317,7 +325,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     id="templateId"
                                     value={selectedTemplateId || ''}
                                     onChange={(e) => setSelectedTemplateId(e.target.value || null)}
-                                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
                                 >
                                     <option value="">No Template (passthrough)</option>
                                     {templates.map((template) => (
@@ -327,16 +335,16 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         </option>
                                     ))}
                                 </select>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-muted-foreground">
                                     Fallback template when no event-specific mapping is found
                                 </p>
                             </div>
 
                             {/* Event-Template Mapping */}
-                            <div className="space-y-4 pt-4 border-t border-slate-700">
+                            <div className="space-y-4 pt-4 border-t border-border">
                                 <div>
                                     <Label className="text-base">Event Routing</Label>
-                                    <p className="text-xs text-slate-500 mt-1">
+                                    <p className="text-xs text-muted-foreground mt-1">
                                         Route different event types to different templates based on X-Webhook-Event header
                                     </p>
                                 </div>
@@ -347,11 +355,11 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         {Object.entries(eventTemplates).map(([eventType, templateId]) => {
                                             const template = templates.find(t => t.id === templateId);
                                             return (
-                                                <div key={eventType} className="flex items-center justify-between bg-slate-800/50 rounded-lg px-3 py-2">
+                                                <div key={eventType} className="flex items-center justify-between bg-secondary/50 rounded-lg px-3 py-2">
                                                     <div className="flex items-center gap-3">
-                                                        <code className="text-sm text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">{eventType}</code>
-                                                        <span className="text-slate-500">→</span>
-                                                        <span className="text-sm text-slate-300">
+                                                        <code className="text-sm text-primary bg-primary/10 px-2 py-0.5 rounded">{eventType}</code>
+                                                        <span className="text-muted-foreground">→</span>
+                                                        <span className="text-sm text-foreground">
                                                             {template?.name || `Unknown (${templateId.slice(0, 8)}...)`}
                                                         </span>
                                                     </div>
@@ -373,16 +381,16 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                 )}
 
                                 {/* Add new mapping */}
-                                <div className="bg-slate-800/30 rounded-lg p-3 space-y-3">
-                                    <p className="text-xs text-slate-400">Add event route:</p>
+                                <div className="bg-secondary/30 rounded-lg p-3 space-y-3">
+                                    <p className="text-xs text-muted-foreground">Add event route:</p>
                                     <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,auto] gap-2 items-end">
                                         <div>
-                                            <label className="text-xs text-slate-500 mb-1 block">When event type is...</label>
+                                            <label className="text-xs text-muted-foreground mb-1 block">When event type is...</label>
                                             {knownEventTypes.length > 0 ? (
                                                 <select
                                                     value={newEventType}
                                                     onChange={(e) => setNewEventType(e.target.value)}
-                                                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                                                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
                                                 >
                                                     <option value="">Select event type</option>
                                                     {knownEventTypes
@@ -398,16 +406,16 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                                     placeholder="e.g. POST_CREATE"
                                                     value={newEventType}
                                                     onChange={(e) => setNewEventType(e.target.value)}
-                                                    className="bg-slate-800 border-slate-700"
+                                                    className="bg-input border border-border"
                                                 />
                                             )}
                                         </div>
                                         <div>
-                                            <label className="text-xs text-slate-500 mb-1 block">Use this template...</label>
+                                            <label className="text-xs text-muted-foreground mb-1 block">Use this template...</label>
                                             <select
                                                 value={newEventTemplateId}
                                                 onChange={(e) => setNewEventTemplateId(e.target.value)}
-                                                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-300"
+                                                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
                                             >
                                                 <option value="">Select template</option>
                                                 {templates.map((template) => (
@@ -429,7 +437,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                                 }
                                             }}
                                             disabled={!newEventType || !newEventTemplateId}
-                                            className="border-purple-500/50 text-purple-400"
+                                            className="border-primary/50 text-primary"
                                         >
                                             Add
                                         </Button>
@@ -438,21 +446,21 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                             </div>
 
                             {/* Ignored Events */}
-                            <div className="space-y-3 pt-4 border-t border-slate-700">
+                            <div className="space-y-3 pt-4 border-t border-border">
                                 <Label>Ignored Events</Label>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-muted-foreground">
                                     Events in this list will be silently ignored (not logged, not forwarded)
                                 </p>
 
                                 {ignoredEvents.length > 0 && (
                                     <div className="flex flex-wrap gap-2">
                                         {ignoredEvents.map((event) => (
-                                            <span key={event} className="inline-flex items-center gap-1 bg-slate-700 rounded-full px-3 py-1 text-sm text-slate-300">
+                                            <span key={event} className="inline-flex items-center gap-1 bg-secondary rounded-full px-3 py-1 text-sm text-muted-foreground">
                                                 {event}
                                                 <button
                                                     type="button"
                                                     onClick={() => setIgnoredEvents(ignoredEvents.filter(e => e !== event))}
-                                                    className="text-slate-400 hover:text-red-400"
+                                                    className="text-muted-foreground hover:text-destructive"
                                                 >
                                                     ✕
                                                 </button>
@@ -466,7 +474,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         placeholder="Event type to ignore"
                                         value={newIgnoredEvent}
                                         onChange={(e) => setNewIgnoredEvent(e.target.value)}
-                                        className="bg-slate-800 border-slate-700"
+                                        className="bg-input border border-border"
                                     />
                                     <Button
                                         type="button"
@@ -478,7 +486,7 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                                 setNewIgnoredEvent('');
                                             }
                                         }}
-                                        className="border-slate-600"
+                                        className="border-border"
                                     >
                                         Add
                                     </Button>
@@ -491,14 +499,14 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                         checked={isActive}
                                         onCheckedChange={(checked) => setIsActive(checked === true)}
                                     />
-                                    <span className="text-slate-300">Endpoint Active</span>
+                                    <span className="text-muted-foreground">Endpoint Active</span>
                                 </label>
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <Checkbox
                                         checked={captureMode}
                                         onCheckedChange={(checked) => setCaptureMode(checked === true)}
                                     />
-                                    <span className="text-slate-300 flex items-center gap-1.5">
+                                    <span className="text-muted-foreground flex items-center gap-1.5">
                                         <Camera className="w-4 h-4" />
                                         Capture Mode
                                     </span>
@@ -523,9 +531,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
 
                     <div className="grid lg:grid-cols-2 gap-6">
                         {/* Left Panel: JSON Tree Viewer */}
-                        <Card className="border-slate-700/50 bg-slate-800/30">
+                        <Card className="border-border bg-card/30">
                             <CardHeader>
-                                <CardTitle className="text-white text-lg">Incoming Payload</CardTitle>
+                                <CardTitle className="text-foreground text-lg">Incoming Payload</CardTitle>
                                 <CardDescription>Click a property to copy its variable</CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -536,12 +544,12 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                     />
                                 ) : (
                                     <div className="text-center py-8">
-                                        <p className="text-slate-400">No sample payload</p>
-                                        <p className="text-slate-500 text-sm mt-1">
+                                        <p className="text-muted-foreground">No sample payload</p>
+                                        <p className="text-muted-foreground/70 text-sm mt-1">
                                             Paste a JSON sample or wait for capture mode to receive one
                                         </p>
                                         <textarea
-                                            className="mt-4 w-full h-32 bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-300 font-mono text-sm"
+                                            className="mt-4 w-full h-32 bg-background border border-border rounded-lg p-3 text-muted-foreground font-mono text-sm"
                                             placeholder='{"example": "payload", "user": {"name": "test"}}'
                                             onChange={(e) => {
                                                 try {
@@ -558,9 +566,9 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
 
                         {/* Right Panel: Embed Builder & Preview */}
                         <div className="space-y-4">
-                            <Card className="border-slate-700/50 bg-slate-800/30">
+                            <Card className="border-border bg-card/30">
                                 <CardHeader>
-                                    <CardTitle className="text-white text-lg">Embed Builder</CardTitle>
+                                    <CardTitle className="text-foreground text-lg">Embed Builder</CardTitle>
                                     <CardDescription>Configure your Discord embed</CardDescription>
                                 </CardHeader>
                                 <CardContent>
@@ -572,21 +580,42 @@ export default function EndpointEditPage({ params }: { params: Promise<{ id: str
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-slate-700/50 bg-slate-800/30">
+                            <Card className="border-border bg-card/30">
                                 <CardHeader>
-                                    <CardTitle className="text-white text-lg">Preview</CardTitle>
+                                    <CardTitle className="text-foreground text-lg">Preview</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <EmbedPreview config={embedConfig} data={samplePayload} />
                                 </CardContent>
                             </Card>
 
-                            <Button
-                                onClick={handleCreateTemplate}
-                                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
-                            >
-                                Save as New Template & Activate
-                            </Button>
+                            <Dialog open={isCreateTemplateOpen} onOpenChange={setIsCreateTemplateOpen}>
+                                <DialogTrigger asChild>
+                                    <Button className="w-full">
+                                        完成設定並啟用
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>儲存為新範本</DialogTitle>
+                                    </DialogHeader>
+                                    <div className="space-y-4 py-4">
+                                        <p className="text-sm text-muted-foreground">
+                                            為這個新的範本設定命名，以便將來可以重複使用它。
+                                        </p>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="new-template-name">範本名稱 *</Label>
+                                            <Input
+                                                id="new-template-name"
+                                                placeholder="例如：GitHub 推送更新"
+                                                value={newTemplateName}
+                                                onChange={(e) => setNewTemplateName(e.target.value)}
+                                            />
+                                        </div>
+                                        <Button onClick={handleCreateTemplate} className="w-full">儲存並啟用端點</Button>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
                         </div>
                     </div>
                 </TabsContent>

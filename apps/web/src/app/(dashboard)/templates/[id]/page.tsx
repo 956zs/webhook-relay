@@ -131,7 +131,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
     if (isLoading) {
         return (
             <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
         );
     }
@@ -148,15 +148,15 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                         <ArrowLeft className="w-4 h-4" />
                     </Button>
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-white">Edit Template</h1>
-                        <p className="text-slate-400 mt-1 text-sm sm:text-base">{template.name}</p>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Template</h1>
+                        <p className="text-muted-foreground mt-1 text-sm sm:text-base">{template.name}</p>
                     </div>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto flex-wrap">
                     <Button
                         variant="outline"
                         size="sm"
-                        className="gap-2 border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                        className="gap-2 border-primary/50 text-primary hover:bg-primary/10"
                         onClick={handleAIGenerate}
                         disabled={isGenerating || template.isBuiltin}
                     >
@@ -172,7 +172,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                         onClick={handleSave}
                         disabled={isSaving || template.isBuiltin}
                         size="sm"
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 gap-2"
+                        className="gap-2"
                     >
                         <Save className="w-4 h-4" />
                         <span className="hidden sm:inline">{isSaving ? 'Saving...' : 'Save Template'}</span>
@@ -192,9 +192,9 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
             )}
 
             {/* Basic Info */}
-            <Card className="border-slate-700/50 bg-slate-800/30">
+            <Card className="border-border bg-card/30">
                 <CardHeader>
-                    <CardTitle className="text-white">Template Info</CardTitle>
+                    <CardTitle className="text-foreground">Template Info</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -205,7 +205,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                                 placeholder="e.g., Blog Post Notification"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                                 disabled={template.isBuiltin}
                             />
                         </div>
@@ -216,7 +216,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                                 placeholder="e.g., push, issues.opened"
                                 value={eventType}
                                 onChange={(e) => setEventType(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                                 disabled={template.isBuiltin}
                             />
                         </div>
@@ -227,7 +227,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                                 placeholder="Optional description"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                className="bg-slate-800 border-slate-700"
+                                className="bg-input border-border"
                                 disabled={template.isBuiltin}
                             />
                         </div>
@@ -237,10 +237,10 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
 
             <div className="grid lg:grid-cols-2 gap-6">
                 {/* Left Panel: Sample Payload */}
-                <Card className="border-slate-700/50 bg-slate-800/30">
+                <Card className="border-border bg-card/30">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
-                            <CardTitle className="text-white text-lg">Sample Payload</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Sample Payload</CardTitle>
                             <CardDescription>
                                 Paste a sample JSON or click a property to copy its variable.
                             </CardDescription>
@@ -254,7 +254,7 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <Textarea
-                            className="font-mono text-sm bg-slate-900 border-slate-700 min-h-[120px]"
+                            className="font-mono text-sm bg-background border-border min-h-[120px]"
                             placeholder='{"title": "Hello", "author": {"name": "John"}}'
                             value={JSON.stringify(samplePayload, null, 2)}
                             onChange={(e) => {
@@ -265,15 +265,15 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                                 }
                             }}
                         />
-                        <div className="border-t border-slate-700 pt-4">
-                            <p className="text-slate-500 text-sm mb-2">Property Tree (click to copy variable):</p>
+                        <div className="border-t border-border pt-4">
+                            <p className="text-muted-foreground text-sm mb-2">Property Tree (click to copy variable):</p>
                             {Object.keys(samplePayload).length > 0 ? (
                                 <JsonTreeViewer
                                     data={samplePayload}
                                     onPropertyClick={handleVariableClick}
                                 />
                             ) : (
-                                <p className="text-slate-400 text-sm">Paste JSON above to see property tree</p>
+                                <p className="text-muted-foreground text-sm">Paste JSON above to see property tree</p>
                             )}
                         </div>
                     </CardContent>
@@ -281,9 +281,9 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
 
                 {/* Right Panel: Embed Builder & Preview */}
                 <div className="space-y-4">
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-white text-lg">Embed Builder</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Embed Builder</CardTitle>
                             <CardDescription>
                                 Configure your Discord embed. Use {'{{path}}'} syntax for variables.
                             </CardDescription>
@@ -296,9 +296,9 @@ export default function EditTemplatePage({ params }: { params: Promise<{ id: str
                         </CardContent>
                     </Card>
 
-                    <Card className="border-slate-700/50 bg-slate-800/30">
+                    <Card className="border-border bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-white text-lg">Preview</CardTitle>
+                            <CardTitle className="text-foreground text-lg">Preview</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <EmbedPreview config={embedConfig} data={samplePayload} />

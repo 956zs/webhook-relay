@@ -49,11 +49,11 @@ function JsonNode({ nodeKey, value, path, onPropertyClick, level = 0 }: JsonNode
     };
 
     const getValueColor = () => {
-        if (typeof value === 'string') return 'text-green-400';
-        if (typeof value === 'number') return 'text-orange-400';
-        if (typeof value === 'boolean') return 'text-blue-400';
-        if (value === null) return 'text-slate-500';
-        return 'text-slate-300';
+        if (typeof value === 'string') return 'text-emerald-400';
+        if (typeof value === 'number') return 'text-amber-400';
+        if (typeof value === 'boolean') return 'text-sky-400';
+        if (value === null) return 'text-muted-foreground';
+        return 'text-foreground';
     };
 
     const formatValue = () => {
@@ -66,25 +66,25 @@ function JsonNode({ nodeKey, value, path, onPropertyClick, level = 0 }: JsonNode
     return (
         <div style={{ marginLeft: level * 16 }}>
             <div
-                className={`flex items-center gap-1 py-0.5 px-1 rounded cursor-pointer hover:bg-slate-700/50 group ${!isObject ? 'hover:ring-1 hover:ring-purple-500/50' : ''
+                className={`flex items-center gap-1 py-0.5 px-1 rounded cursor-pointer hover:bg-secondary/50 group ${!isObject ? 'hover:ring-1 hover:ring-primary/50' : ''
                     }`}
                 onClick={handleClick}
             >
                 {isObject && (
                     <button
                         onClick={toggleExpand}
-                        className="w-4 h-4 flex items-center justify-center text-slate-500 hover:text-white"
+                        className="w-4 h-4 flex items-center justify-center text-muted-foreground hover:text-foreground"
                     >
                         {isExpanded ? '▼' : '▶'}
                     </button>
                 )}
                 {!isObject && <span className="w-4" />}
 
-                <span className="text-purple-300">{nodeKey}</span>
-                <span className="text-slate-500">:</span>
+                <span className="text-primary">{nodeKey}</span>
+                <span className="text-muted-foreground">:</span>
 
                 {isObject ? (
-                    <span className="text-slate-500">
+                    <span className="text-muted-foreground">
                         {isArray ? `[${(value as unknown[]).length}]` : `{${Object.keys(value).length}}`}
                     </span>
                 ) : (
@@ -92,7 +92,7 @@ function JsonNode({ nodeKey, value, path, onPropertyClick, level = 0 }: JsonNode
                 )}
 
                 {!isObject && (
-                    <span className="opacity-0 group-hover:opacity-100 ml-2 text-xs text-purple-400 bg-purple-500/20 px-1.5 py-0.5 rounded">
+                    <span className="opacity-0 group-hover:opacity-100 ml-2 text-xs text-primary bg-primary/20 px-1.5 py-0.5 rounded">
                         {`{{${path}}}`}
                     </span>
                 )}
