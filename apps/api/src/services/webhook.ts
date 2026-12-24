@@ -42,6 +42,10 @@ export async function processWebhook(
         }
     }
 
+    if (payload === undefined) {
+        return { success: false, error: 'Missing body' };
+    }
+
     // Get event type from headers (e.g., X-Webhook-Event from Mix Space)
     const eventType = headers?.['x-webhook-event'] || headers?.['X-Webhook-Event'];
 
