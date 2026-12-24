@@ -48,7 +48,6 @@ export async function generateTemplateWithAI(
     console.log('[AI Debug] Provider:', provider);
     console.log('[AI Debug] Base URL:', baseUrl || '(default)');
     console.log('[AI Debug] Model:', model || '(default)');
-    console.log('[AI Debug] API Key:', apiKey ? `${apiKey.substring(0, 8)}...` : '(not set)');
 
     if (!apiKey) {
         throw new Error('Please configure your AI API key in Settings');
