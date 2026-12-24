@@ -1,192 +1,203 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getEndpoints, getLogs, type Endpoint, type Log } from '@/lib/api';
-import { Badge } from '@/components/ui/badge';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-    Link2,
-    CheckCircle,
-    Camera,
-    Send,
-    AlertCircle,
-    Clock,
-    Check,
-    X,
-} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { deleteLog, getEndpoints, getLog, getLogs, getTemplates, retryLog, type Endpoint, type Log, type Template } from '@/lib/api';
+import { plain } from '@/lib/embed';
+import { headline, received } from '@/lib/received';
+import { hookUrl } from '@/lib/browser';
+import { reason, when } from '@/lib/words';
+import { BigMessage } from '@/components/message';
+import { Raw } from '@/components/raw';
+import { Address, CopyButton, Loading, Sentence, Top, useNote } from '@/components/ui';
 
-export default function DashboardPage() {
-    const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
-    const [recentLogs, setRecentLogs] = useState<Log[]>([]);
-    const [stats, setStats] = useState({
-        total: 0,
-        active: 0,
-        captureMode: 0,
-        success: 0,
-        failed: 0,
-    });
+const LISTED = 5;
+const CHECK_EVERY = 5000;
 
-    useEffect(() => {
-        loadData();
+interface Data {
+    logs: Log[];
+    endpoints: Endpoint[];
+    templates: Template[];
+}
+
+/** Put a log on the screen without a trip to the server. */
+const show = (id: string | undefined) => window.history.pushState(null, '', id ? `/?log=${id}` : '/');
+
+export default function LatestPage() {
+    const wanted = useSearchParams().get('log');
+    const [data, setData] = useState<Data | null>(null);
+    const [error, setError] = useState<string>();
+    const [older, setOlder] = useState<Log | null>(null);
+    const [arrived, setArrived] = useState<string>();
+    const [rawOpen, setRawOpen] = useState(false);
+    const [sending, setSending] = useState(false);
+    const { note, done, fail, clear } = useNote();
+    const newest = useRef<string>(undefined);
+
+    const load = useCallback(async () => {
+        const [logs, endpoints, templates] = await Promise.all([getLogs({ limit: 10 }), getEndpoints(), getTemplates()]);
+        if (!logs.data || !endpoints.data || !templates.data) {
+            setError(logs.error ?? endpoints.error ?? templates.error);
+            return;
+        }
+        const first = logs.data[0]?.id;
+        if (newest.current !== undefined && first && first !== newest.current) setArrived(first);
+        newest.current = first ?? '';
+        setError(undefined);
+        setData({ logs: logs.data, endpoints: endpoints.data, templates: templates.data });
     }, []);
 
-    async function loadData() {
-        const [endpointsRes, logsRes] = await Promise.all([
-            getEndpoints(),
-            getLogs({ limit: 10 }),
-        ]);
+    // A webhook can come in at any moment: look for one while somebody is looking at the page.
+    useEffect(() => {
+        const start = setTimeout(load);
+        const check = setInterval(async () => {
+            if (document.hidden) return;
+            const res = await getLogs({ limit: 1 });
+            if (res.data && (res.data[0]?.id ?? '') !== newest.current) await load();
+        }, CHECK_EVERY);
+        return () => {
+            clearTimeout(start);
+            clearInterval(check);
+        };
+    }, [load]);
 
-        if (endpointsRes.success && endpointsRes.data) {
-            setEndpoints(endpointsRes.data);
-            setStats((prev) => ({
-                ...prev,
-                total: endpointsRes.data!.length,
-                active: endpointsRes.data!.filter((e) => e.isActive).length,
-                captureMode: endpointsRes.data!.filter((e) => e.captureMode).length,
-            }));
-        }
+    const listed = data?.logs.find((log) => log.id === wanted);
+    useEffect(() => {
+        if (!wanted || !data || listed) return;
+        let current = true;
+        void getLog(wanted).then((res) => {
+            if (!current) return;
+            if (res.data) setOlder(res.data);
+            else show(undefined);
+        });
+        return () => {
+            current = false;
+        };
+    }, [wanted, data, listed]);
 
-        if (logsRes.success && logsRes.data) {
-            setRecentLogs(logsRes.data);
-            const successCount = logsRes.data.filter((l) => l.status === 'success').length;
-            const failedCount = logsRes.data.filter((l) => l.status === 'failed').length;
-            setStats((prev) => ({
-                ...prev,
-                success: successCount,
-                failed: failedCount,
-            }));
-        }
+    const log = wanted ? listed ?? (older?.id === wanted ? older : undefined) : data?.logs[0];
+    const endpoint = data?.endpoints.find((candidate) => candidate.id === log?.endpointId);
+    const shown = useMemo(() => (data && log ? received(log, endpoint, data.templates) : undefined), [data, log, endpoint]);
+
+    async function sendAgain() {
+        if (!log) return;
+        setSending(true);
+        clear();
+        const res = await retryLog(log.id);
+        setSending(false);
+        await load();
+        if (res.logId) show(undefined);
+        if (res.success) done(!res.logId ? '這種事件設成不理會，沒有送出' : endpoint?.captureMode ? '收下了，這個端點只收不送' : '送到了');
+        else if (!res.logId) fail(`沒送到：${reason(res.error)}`); // else the new entry says why
     }
 
-    return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h1>
-                <p className="text-muted-foreground mt-1 text-sm">Overview of your webhook relay</p>
-            </div>
+    async function remove() {
+        if (!log) return;
+        setRawOpen(false);
+        const res = await deleteLog(log.id);
+        if (!res.success) return fail(reason(res.error, '沒有刪掉'));
+        newest.current = undefined;
+        show(undefined);
+        await load();
+    }
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <StatCard title="Total Endpoints" value={stats.total} icon={Link2} />
-                <StatCard title="Active" value={stats.active} icon={CheckCircle} color="green" />
-                <StatCard title="Capture Mode" value={stats.captureMode} icon={Camera} color="yellow" />
-                <StatCard title="Recent Success" value={stats.success} icon={Send} color="blue" />
-            </div>
+    if (!data) {
+        return (
+            <main className="screen">
+                <Top><span /></Top>
+                {error ? <Sentence actions={<button type="button" className="pill pill-white" onClick={load}>再試一次</button>}>{reason(error)}</Sentence> : <Loading />}
+            </main>
+        );
+    }
 
-            {/* Capture Mode Alert */}
-            {stats.captureMode > 0 && (
-                <Card className="border-yellow-500/50 bg-yellow-500/10">
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg text-yellow-400 flex items-center gap-2">
-                            <Camera className="w-5 h-5" />
-                            {stats.captureMode} endpoint(s) waiting for configuration
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground text-sm">
-                            These endpoints are in capture mode and have received payloads. Configure them to start forwarding to Discord.
-                        </p>
-                        <div className="mt-3 space-y-2">
-                            {endpoints
-                                .filter((e) => e.captureMode && e.capturedPayload)
-                                .map((endpoint) => (
-                                    <Link
-                                        key={endpoint.id}
-                                        href={`/endpoints/${endpoint.id}`}
-                                        className="block p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-medium text-foreground">{endpoint.name}</span>
-                                            <Badge variant="outline" className="border-yellow-500/50 text-yellow-400">
-                                                Configure Template
-                                            </Badge>
-                                        </div>
-                                    </Link>
-                                ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            )
-            }
+    if (data.endpoints.length === 0) {
+        return (
+            <main className="screen">
+                <Top><span /></Top>
+                <Sentence actions={<Link href="/endpoints?new" className="pill pill-white">新增端點</Link>}>還沒有端點</Sentence>
+            </main>
+        );
+    }
 
-            {/* Recent Logs */}
-            <Card className="border-border bg-card">
-                <CardHeader>
-                    <CardTitle className="text-foreground">Recent Activity</CardTitle>
-                    <CardDescription>Last 10 webhook requests</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {recentLogs.length === 0 ? (
-                        <p className="text-muted-foreground text-center py-8">No activity yet</p>
-                    ) : (
-                        <div className="space-y-2">
-                            {recentLogs.map((log) => (
-                                <div
-                                    key={log.id}
-                                    className="flex items-center justify-between p-3 rounded-lg bg-secondary/50"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <StatusIcon status={log.status} />
-                                        <span className="text-muted-foreground font-mono text-sm">
-                                            {endpoints.find((e) => e.id === log.endpointId)?.name || 'Unknown'}
-                                        </span>
-                                    </div>
-                                    <span className="text-muted-foreground text-sm">
-                                        {new Date(log.createdAt).toLocaleString()}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
+    if (!log || !shown) {
+        const [first] = data.endpoints;
+        return (
+            <main className="screen">
+                <Top><span /></Top>
+                {wanted ? <Loading /> : (
+                    <Sentence actions={(
+                        <>
+                            <CopyButton text={hookUrl(first.slug)} className="pill pill-white">複製網址</CopyButton>
+                            <span className="min-w-0 text-dim"><Address slug={first.slug} /></span>
+                        </>
                     )}
-                </CardContent>
-            </Card>
-        </div >
-    );
-}
+                    >
+                        還沒收到任何訊息
+                    </Sentence>
+                )}
+            </main>
+        );
+    }
 
-function StatCard({
-    title,
-    value,
-    icon: Icon,
-    color = 'primary',
-}: {
-    title: string;
-    value: number;
-    icon: React.ComponentType<{ className?: string }>;
-    color?: 'primary' | 'green' | 'yellow' | 'blue';
-}) {
-    const colorClasses = {
-        primary: 'bg-primary/10 border-primary/30 text-primary',
-        green: 'bg-green-500/10 border-green-500/30 text-green-400',
-        yellow: 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400',
-        blue: 'bg-blue-500/10 border-blue-500/30 text-blue-400',
-    };
+    const { message, fate, template } = shown;
+    const name = endpoint?.name ?? '';
+    const from = `endpoint=${log.endpointId}&log=${log.id}`;
+    const toTemplate = template ? `/templates/${template.id}?${from}` : `/templates/new?${from}`;
+    const again = <button type="button" className={`pill ${fate === 'failed' ? 'pill-white' : ''}`} disabled={sending} onClick={sendAgain}>{sending ? '傳送中' : '再傳一次'}</button>;
+    const toEditor = <Link href={toTemplate} className={`pill ${fate === 'failed' ? '' : 'pill-white'}`}>{template ? '編輯範本' : '建立範本'}</Link>;
 
     return (
-        <Card className={`${colorClasses[color].split(' ').slice(0, 2).join(' ')} border`}>
-            <CardContent className="p-4 sm:p-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-muted-foreground text-xs sm:text-sm">{title}</p>
-                        <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{value}</p>
+        <main className="screen screen-fixed">
+            <Top>
+                {endpoint && <Link href={`/endpoints/${endpoint.id}`} className="truncate hover:underline">{name}</Link>}
+                <span className="whitespace-nowrap text-dim">{when(log.createdAt)}</span>
+            </Top>
+
+            {fate === 'waiting' ? (
+                <h1 className="max-w-[10em] self-center break-keep wrap-anywhere text-huge leading-[1.12] tracking-[-.035em]">
+                    {name}
+                    <br />
+                    還沒有範本
+                </h1>
+            ) : (
+                <BigMessage id={log.id} message={message} arrives={log.id === arrived} />
+            )}
+
+            <div className="flex items-end justify-between gap-12 max-[899px]:flex-col max-[899px]:items-stretch max-[899px]:gap-7">
+                <div className="grid gap-5">
+                    {fate === 'failed' && <p className="max-w-[34em] text-line text-red">沒送到：{reason(shown.error)}</p>}
+                    <div className="actions">
+                        {fate === 'failed' ? <>{again}{toEditor}</> : fate === 'waiting' ? toEditor : <>{toEditor}{again}</>}
+                        <button type="button" className="pill" onClick={() => setRawOpen(true)}>原始內容</button>
+                        {note}
                     </div>
-                    <Icon className={`w-6 h-6 sm:w-8 sm:h-8 ${colorClasses[color].split(' ').pop()}`} />
                 </div>
-            </CardContent>
-        </Card>
+                <ul className="min-w-0 text-right text-[21px] leading-[1.9] max-[899px]:text-left max-[899px]:text-base">
+                    {data.logs.slice(0, LISTED).map((entry) => {
+                        const source = data.endpoints.find((candidate) => candidate.id === entry.endpointId);
+                        const other = received(entry, source, data.templates);
+                        const words = other.fate === 'waiting' ? `${source?.name ?? ''} 等範本` : `${plain(headline(other.message))}${other.fate === 'failed' ? ' 沒送到' : ''}`;
+                        const chosen = entry.id === log.id;
+                        return (
+                            <li key={entry.id}>
+                                <button
+                                    type="button"
+                                    aria-current={chosen}
+                                    className={`max-w-[min(24em,42vw)] truncate align-bottom hover:text-white max-[899px]:max-w-full ${other.fate === 'failed' ? 'text-red' : chosen ? 'text-white' : 'text-dim'} ${chosen ? 'font-semibold' : ''}`}
+                                    onClick={() => {
+                                        clear();
+                                        show(entry.id === data.logs[0].id ? undefined : entry.id);
+                                    }}
+                                >
+                                    {words}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+            <Raw log={log} name={name} open={rawOpen} onClose={() => setRawOpen(false)} onDelete={remove} />
+        </main>
     );
-}
-
-function StatusIcon({ status }: { status: string }) {
-    const icons: Record<string, { icon: React.ComponentType<{ className?: string }>; className: string }> = {
-        success: { icon: Check, className: 'w-5 h-5 text-green-400' },
-        failed: { icon: X, className: 'w-5 h-5 text-red-400' },
-        pending: { icon: Clock, className: 'w-5 h-5 text-yellow-400' },
-        captured: { icon: Camera, className: 'w-5 h-5 text-blue-400' },
-    };
-
-    const { icon: Icon, className } = icons[status] || icons.pending;
-
-    return <Icon className={className} />;
 }

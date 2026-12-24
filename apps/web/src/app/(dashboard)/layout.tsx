@@ -1,163 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import {
-    LayoutDashboard,
-    Link2,
-    FileCode,
-    ScrollText,
-    Settings,
-    LogOut,
-    Loader2,
-    Menu,
-    X,
-} from 'lucide-react';
+import { Loading, Sentence } from '@/components/ui';
 
-export default function DashboardLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
-    const { isAuthenticated, isLoading, logout } = useAuth();
+export default function SignedInLayout({ children }: { children: React.ReactNode }) {
+    const { state, retry } = useAuth();
     const router = useRouter();
-    const pathname = usePathname();
-    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
-            router.push('/login');
-        }
-    }, [isAuthenticated, isLoading, router]);
+        if (state === 'out') router.replace('/login');
+    }, [state, router]);
 
-    // Close sidebar on route change
-    useEffect(() => {
-        setSidebarOpen(false);
-    }, [pathname]);
-
-    if (isLoading) {
+    if (state === 'offline') {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
+            <main className="screen">
+                <span />
+                <Sentence actions={<button type="button" className="pill pill-white" onClick={retry}>再試一次</button>}>連不到伺服器</Sentence>
+            </main>
         );
     }
 
-    if (!isAuthenticated) {
-        return null;
-    }
+    if (state !== 'in') return <main className="screen"><Loading /></main>;
 
-    const navItems = [
-        { href: '/', icon: LayoutDashboard, label: 'Dashboard', active: pathname === '/' },
-        { href: '/endpoints', icon: Link2, label: 'Endpoints', active: pathname.startsWith('/endpoints') },
-        { href: '/templates', icon: FileCode, label: 'Templates', active: pathname.startsWith('/templates') },
-        { href: '/logs', icon: ScrollText, label: 'Logs', active: pathname === '/logs' },
-        { href: '/settings', icon: Settings, label: 'Settings', active: pathname === '/settings' },
-    ];
-
-    return (
-        <div className="min-h-screen bg-background overflow-x-hidden">
-            {/* Mobile Header */}
-            <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-card/95 backdrop-blur-xl border-b border-border z-50 flex items-center justify-between px-4">
-                <h1 className="text-lg font-bold text-primary">
-                    Webhook Relay
-                </h1>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground"
-                    onClick={() => setSidebarOpen(!sidebarOpen)}
-                >
-                    {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                </Button>
-            </header>
-
-            {/* Mobile Sidebar Overlay */}
-            {sidebarOpen && (
-                <div
-                    className="lg:hidden fixed inset-0 bg-black/50 z-40"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
-
-            {/* Sidebar */}
-            <aside className={`fixed left-0 top-0 h-full w-64 bg-card/95 backdrop-blur-xl border-r border-border p-4 z-50 transform transition-transform duration-200 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
-                <div className="mb-8 hidden lg:block">
-                    <h1 className="text-xl font-bold text-primary">
-                        Webhook Relay
-                    </h1>
-                </div>
-
-                <div className="lg:hidden h-14" /> {/* Spacer for mobile header */}
-
-                <nav className="space-y-1">
-                    {navItems.map((item) => (
-                        <NavLink key={item.href} href={item.href} icon={item.icon} active={item.active}>
-                            {item.label}
-                        </NavLink>
-                    ))}
-                </nav>
-
-                <div className="absolute bottom-4 left-4 right-4">
-                    <Button
-                        variant="ghost"
-                        className="w-full text-muted-foreground hover:text-foreground hover:bg-accent justify-start gap-3"
-                        onClick={logout}
-                    >
-                        <LogOut className="w-5 h-5" />
-                        Logout
-                    </Button>
-                </div>
-            </aside>
-
-            {/* Main content */}
-            <main className="lg:ml-64 pt-14 lg:pt-6 p-4 lg:p-8 pb-20 lg:pb-8">
-                {children}
-            </main>
-
-            {/* Mobile Bottom Navigation */}
-            <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-card/95 backdrop-blur-xl border-t border-border flex items-center justify-around z-40">
-                {navItems.slice(0, 5).map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${item.active ? 'text-primary' : 'text-muted-foreground'}`}
-                    >
-                        <item.icon className="w-5 h-5" />
-                        <span className="text-xs">{item.label}</span>
-                    </Link>
-                ))}
-            </nav>
-        </div>
-    );
+    return <Suspense fallback={<main className="screen"><Loading /></main>}>{children}</Suspense>;
 }
-
-function NavLink({
-    href,
-    icon: Icon,
-    active,
-    children,
-}: {
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-    active: boolean;
-    children: React.ReactNode;
-}) {
-    return (
-        <Link
-            href={href}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors ${active
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-        >
-            <Icon className="w-5 h-5" />
-            <span>{children}</span>
-        </Link>
-    );
-}
-
