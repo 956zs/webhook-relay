@@ -3,8 +3,19 @@ import { db, schema } from '../db';
 import { eq, desc, and, like, sql } from 'drizzle-orm';
 import { requireAuth } from './require-auth';
 import { processWebhook } from '../services/webhook';
+import type { LogRow } from '../db/schema';
 
 const { logs, endpoints } = schema;
+
+/** Headers that let someone in: the endpoint's secret, and the session of a browser that called the webhook. */
+const PRIVATE_HEADERS = ['x-webhook-secret', 'authorization', 'cookie'];
+
+/** A log as it may leave the server */
+function shown(log: LogRow): LogRow {
+    if (!log.requestHeaders) return log;
+    const headers = Object.entries(JSON.parse(log.requestHeaders)).filter(([name]) => !PRIVATE_HEADERS.includes(name.toLowerCase()));
+    return { ...log, requestHeaders: JSON.stringify(Object.fromEntries(headers)) };
+}
 
 export const logRoutes = new Elysia({ prefix: '/api/logs' })
     .use(requireAuth)
@@ -43,7 +54,7 @@ export const logRoutes = new Elysia({ prefix: '/api/logs' })
 
             return {
                 success: true,
-                data: result,
+                data: result.map(shown),
                 pagination: {
                     page,
                     limit,
@@ -71,7 +82,7 @@ export const logRoutes = new Elysia({ prefix: '/api/logs' })
             return { success: false, error: 'Log not found' };
         }
 
-        return { success: true, data: result };
+        return { success: true, data: shown(result) };
     })
     .delete('/:id', async ({ params, set }) => {
         const existing = await db.query.logs.findFirst({

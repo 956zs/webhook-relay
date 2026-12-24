@@ -10,6 +10,8 @@ export const endpointRoutes = new Elysia({ prefix: '/api/endpoints' })
     .use(requireAuth)
     .get('/', async () => {
         const result = await db.query.endpoints.findMany({
+            // Only the page of one endpoint needs these
+            columns: { discordWebhookUrl: false, secretToken: false },
             orderBy: [desc(endpoints.createdAt)],
         });
         return { success: true, data: result };
