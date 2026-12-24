@@ -1,27 +1,10 @@
 import { Elysia, t } from 'elysia';
 import { db, schema } from '../db';
 import { eq, desc, and, like, sql } from 'drizzle-orm';
-import { validateSession } from '../services/auth';
+import { requireAuth } from './require-auth';
 import { processWebhook } from '../services/webhook';
 
 const { logs, endpoints } = schema;
-
-// Middleware to check authentication
-const requireAuth = new Elysia()
-    .derive(({ cookie: { session }, set }) => {
-        const token = session.value;
-        if (!token || !validateSession(token)) {
-            set.status = 401;
-            return { isAuthenticated: false };
-        }
-        return { isAuthenticated: true };
-    })
-    .onBeforeHandle(({ isAuthenticated, set }) => {
-        if (!isAuthenticated) {
-            set.status = 401;
-            return { success: false, error: 'Not authenticated' };
-        }
-    });
 
 export const logRoutes = new Elysia({ prefix: '/api/logs' })
     .use(requireAuth)

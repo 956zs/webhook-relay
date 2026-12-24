@@ -2,26 +2,9 @@ import { Elysia, t } from 'elysia';
 import { db, schema } from '../db';
 import { eq, desc } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
-import { validateSession } from '../services/auth';
+import { requireAuth } from './require-auth';
 
 const { endpoints, templates } = schema;
-
-// Middleware to check authentication
-const requireAuth = new Elysia()
-    .derive(({ cookie: { session }, set }) => {
-        const token = session?.value as string | undefined;
-        if (!token || !validateSession(token)) {
-            set.status = 401;
-            return { isAuthenticated: false };
-        }
-        return { isAuthenticated: true };
-    })
-    .onBeforeHandle(({ isAuthenticated, set }) => {
-        if (!isAuthenticated) {
-            set.status = 401;
-            return { success: false, error: 'Not authenticated' };
-        }
-    });
 
 export const endpointRoutes = new Elysia({ prefix: '/api/endpoints' })
     .use(requireAuth)
