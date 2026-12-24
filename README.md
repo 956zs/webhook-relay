@@ -6,14 +6,14 @@ Transform any webhook to beautiful Discord embeds with a visual builder.
 
 - 🔗 **Universal Webhook Receiver** - Accept webhooks from any source
 - 📷 **Capture Mode** - Automatically learn payload structure from first request
-- 🎨 **Visual Embed Builder** - Full Discord embed support with live preview
+- 🎨 **Visual Embed Builder** - Write in the message itself, full Discord embed support with a preview
   - Title, Description, Author, Footer, Fields
   - Thumbnail & Image URLs
   - Color picker with presets
-  - Click-to-insert variable syntax `{{path.to.value}}`
+  - Click a received value to insert it as `{{path.to.value}}`
 - 🤖 **AI Template Generation** - Auto-generate embed configs using GPT or Gemini
-- 📊 **Dashboard** - Real-time stats and activity monitoring
-- 📜 **Logs** - Full history with retry functionality, load samples from logs
+- 📨 **Latest Message** - The newest webhook fills the screen as soon as it arrives; coloured words came out of the payload
+- 📜 **Logs** - Full history with retry, and any entry can be the sample for a template
 - 🔒 **Secure** - Single admin authentication, optional secret tokens, login lockout protection
 
 ## Quick Start
@@ -58,28 +58,34 @@ cd apps/api && bun dev
 
 # In another terminal, start Web (port 3000)
 cd apps/web && bun dev
+
+# Tests
+cd apps/api && bun run test
+cd apps/web && bun run test
 ```
 
 ## Usage
 
 1. **Login** - Use password from `ADMIN_PASSWORD` env var (or check console for generated password)
-2. **Create an Endpoint** with Capture Mode enabled
+2. **新增端點** (new endpoint) with your Discord webhook URL; it starts by only receiving
 3. **Copy the webhook URL** and configure your source service
 4. **Trigger a webhook** from your source (e.g., push to GitHub)
-5. **Configure the Template** using the visual builder
-   - Or use **AI Generate** to auto-create based on payload
-   - Load sample payloads from logs with **Load from Logs**
-6. **Save and activate** - webhooks will now forward to Discord!
+5. **建立範本** (make a template): click the received values into the title and text
+   - Or use **讓 AI 寫** to have the template written from the payload
+   - **換一則訊息** tries the template with another received message
+6. **儲存並啟用** - webhooks now go to Discord
+
+See [docs/usage.md](docs/usage.md) for events, retries and troubleshooting.
 
 ## AI Template Generation
 
 Generate Discord embed templates automatically using AI:
 
-1. Go to **Settings** → Configure AI Provider (OpenAI or Gemini)
-2. Enter your API Key (stored locally in browser, never sent to server)
+1. Go to **設定** (settings) and choose OpenAI or Gemini
+2. Enter your API key. It is kept in this browser only; each request passes through the web server to the provider and is not stored there
 3. Optionally set custom Base URL for proxies/self-hosted models
-4. In **Templates** → Click **AI Generate** with a sample payload
-5. AI will analyze the payload and create an optimal embed config
+4. Open a template and click **讓 AI 寫**; it is written from the payload shown next to it
+5. Check it and save
 
 Supports:
 - OpenAI API (GPT-4o-mini, or any compatible endpoint)
@@ -88,10 +94,12 @@ Supports:
 
 ## API Endpoints
 
+Everything except `/hook/:slug` and the login needs a session.
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/hook/:slug` | Receive webhooks (public) |
-| GET | `/api/endpoints` | List endpoints (auth required) |
+| GET | `/api/endpoints` | List endpoints |
 | POST | `/api/endpoints` | Create endpoint |
 | GET | `/api/templates` | List templates |
 | POST | `/api/templates` | Create template |
@@ -112,15 +120,14 @@ Supports:
 - 🚫 Login lockout after 5 failed attempts (15 min)
 - 🛡️ Timing-safe secret token comparison
 - 📦 Request size limit (1MB)
-- 👤 Non-root container user
-- 🔑 AI API keys stored client-side only
+- 🔑 AI API keys stored in the browser only
 
 ## Tech Stack
 
 - **Backend**: [Bun](https://bun.sh) + [ElysiaJS](https://elysiajs.com)
-- **Frontend**: [Next.js 15](https://nextjs.org) + [Tailwind CSS](https://tailwindcss.com)
+- **Frontend**: [Next.js 16](https://nextjs.org) + [Tailwind CSS](https://tailwindcss.com)
 - **Database**: SQLite + [Drizzle ORM](https://orm.drizzle.team)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com) + [Radix UI](https://radix-ui.com)
+- **Typeface**: [Mona Sans](https://github.com/github/mona-sans) (OFL)
 
 ## Docker Images
 

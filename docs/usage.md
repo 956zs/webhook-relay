@@ -1,146 +1,107 @@
 # Webhook Relay Usage Guide
 
-Transform any webhook into beautiful Discord Embed messages.
+Turn any webhook into a Discord embed. The interface is in Traditional Chinese; this guide gives the label of each button with its meaning.
 
 ---
 
 ## Quick Start
 
-### 1. Create an Endpoint
+### 1. Create an endpoint
 
-1. Go to **Endpoints** page
-2. Click **Create Endpoint**
-3. Fill in:
-   - **Name**: Endpoint name (e.g., `Mix Space Blog`)
-   - **Discord Webhook URL**: Your Discord webhook URL
-4. Click **Create**
+1. Open **端點** (endpoints) and click **新增端點** (new endpoint)
+2. Fill in the name and the Discord webhook URL. **網址名稱** is the last part of the address; leave it empty to get one
+3. Leave **先收一則再設範本** (receive one first, then make the template) switched on
+4. Click **新增端點**, then **複製網址** (copy address)
 
-You'll get a webhook URL: `https://your-domain/hook/your-slug`
+The address looks like `https://your-domain/hook/your-slug`.
 
-### 2. Capture Your First Webhook
+### 2. Receive the first webhook
 
-1. Open the endpoint's settings page
-2. Enable **Capture Mode**
-3. Send a test webhook from your source service
-4. Check the **Template Builder** tab to see the captured payload
+Send a test webhook from your source service. It appears on **最新訊息** (latest message) within five seconds, and nothing goes to Discord yet.
 
-### 3. Create a Template
+### 3. Create a template
 
-1. Go to **Template Builder** tab
-2. Use the **JSON Tree Viewer** to explore your payload structure
-3. Click on field names to insert variable templates (e.g., `{{data.title}}`)
-4. Design your Discord Embed:
-   - Title, Description, Color
-   - Footer, Thumbnail, Image
-   - Fields (multiple)
-5. Click **Create Template** to save
+1. Click **建立範本** (make template)
+2. The received values stand on the right. Click a line of the message, then click a value to put it there, e.g. `{{data.title}}`
+3. Type your own words around it. While a line is edited it shows what is written; otherwise it shows the result, with the received values in the colour of the message
+4. **加上** (add) puts in fields, author, text, footer, pictures, a link or the time
+5. **在 Discord 的樣子** shows the message as Discord draws it
 
-### 4. Enable Forwarding
+### 4. Switch it on
 
-1. Go back to **Settings** tab
-2. Disable **Capture Mode**
-3. Select your **Default Template**
-4. Click **Save**
-
-Now webhooks will be transformed into Discord Embeds and forwarded!
+Click **儲存並啟用** (save and switch on). From now on webhooks go to Discord.
 
 ---
 
-## Advanced Features
+## Endpoint states
 
-### Event Routing
+| Label | Meaning |
+|-------|---------|
+| 轉送 | Forward to Discord |
+| 只收不送 | Receive and keep, send nothing |
+| 停用 | Refuse webhooks |
 
-When your webhook source sends multiple event types (e.g., `POST_CREATE`, `POST_UPDATE`, `COMMENT_NEW`), you can assign different templates to each event.
+**密鑰** (secret): the sender has to put it into the `X-Webhook-Secret` header, or into `Authorization: Bearer …`.
 
-**Setup:**
+## Events
 
-1. Ensure your source sends `X-Webhook-Event` header
-2. In the **Settings** page under "Event Routing":
-   - Select an event type (from recorded events)
-   - Select the corresponding template
-   - Click "Add"
+When a source sends several kinds of events (e.g. `POST_CREATE`, `POST_UPDATE`), each can have its own template.
 
-**Processing Logic:**
+1. The source has to send the `X-Webhook-Event` header
+2. On the endpoint's page, events that already came in are listed below **範本**. Add others with **加一種事件**
+3. Choose a template for each, or **不理會** (ignore)
 
 ```
-Incoming Webhook
+Webhook comes in
   ↓
-Check X-Webhook-Event header
+Event set to 不理會? → ignored: not logged, not forwarded
   ↓
-In "Ignored Events" list? → Silently ignore
+Endpoint set to 只收不送? → kept
   ↓
-Has matching event route? → Forward with that template
+Event has its own template? → forwarded with it
   ↓
-No match? → Use Default Template
+Endpoint has a template? → forwarded with that one
   ↓
-No Default Template?
-  ↓
-  Has event routing configured? → Auto-capture (smart mode)
-  No routing configured? → Forward raw payload
+Other events have templates? → kept, waits for a template
+Otherwise → forwarded as it is
 ```
 
-### Ignored Events
+## Logs
 
-Some events (like `health_check`, `ping`) may not need processing.
+**紀錄** lists every webhook. **再傳一次** (send again) repeats an entry with its original body and event, using the endpoint's current template and Discord URL. **原始內容** on the message shows what came in, what went to Discord and the headers.
 
-Add event types to the "Ignored Events" list. These will be silently ignored (not logged, not forwarded).
+## AI
 
-### AI Template Generation
-
-Use AI to automatically analyze payloads and generate Discord Embed templates.
-
-**Setup:**
-
-1. Go to **Settings** page
-2. Under "AI Settings":
-   - Select Provider (OpenAI or Gemini)
-   - Enter your API Key
-   - Select a model
-3. Save settings
-
-**Usage:**
-
-1. Open a Template edit page
-2. Select a captured log sample
-3. Click **Generate with AI**
-4. AI will automatically generate the Embed configuration
+1. In **設定** (settings) choose OpenAI or Gemini, enter the API key and save. The key stays in this browser; each request passes through the web server to the provider
+2. Open a template and click **讓 AI 寫**. It is written from the payload on the right
+3. Check it, then save
 
 ---
 
-## Variable Syntax
+## Variables
 
-Use `{{path.to.value}}` syntax to insert dynamic values in templates.
-
-**Examples:**
-
-| Template Syntax | Payload | Result |
-|-----------------|---------|--------|
+| Template | Payload | Result |
+|----------|---------|--------|
 | `{{title}}` | `{"title": "Hello"}` | `Hello` |
 | `{{data.post.title}}` | `{"data": {"post": {"title": "Hi"}}}` | `Hi` |
-| `{{author.name}}` | `{"author": {"name": "John"}}` | `John` |
+| `{{commits.0.message}}` | `{"commits": [{"message": "Fix"}]}` | `Fix` |
 
-**Tips:**
-- Click field names in JSON Tree Viewer to auto-insert variables
-- Mix text and variables: `New Post: {{data.title}} by {{author.name}}`
+`{{commits[0].message}}` works as well. A value the payload lacks becomes empty.
 
 ---
 
 ## Troubleshooting
 
-### Webhook Not Forwarding
+**Nothing arrives in Discord**
 
-1. Ensure **Capture Mode** is disabled
-2. Verify you've selected a **Default Template** or set up event routing
-3. Check the **Logs** page for request status
+1. The endpoint has to be on **轉送**
+2. **紀錄** → **沒送到** (not delivered) gives the reason
+3. If it says that the webhook in Discord was deleted, put a new Discord URL into the endpoint and click **再傳一次**
 
-### Discord Display Errors
+**Discord refuses the message**
 
-1. Verify Discord Webhook URL is correct
-2. Check error messages in the Logs page
-3. Ensure URL fields in Embed config contain valid URLs
+Link and picture lines have to hold a complete `https://` address after the values are put in.
 
-### AI Generation Failed
+**The AI writes nothing**
 
-1. Verify your API Key is correct
-2. Ensure you've selected a valid model
-3. Check browser Console for error messages
+Check the key, the address and the model in **設定**. The reason stands next to the button.
