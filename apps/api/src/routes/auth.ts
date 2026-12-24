@@ -1,9 +1,9 @@
 import { Elysia, t } from 'elysia';
-import { verifyAdmin, createSession, validateSession, destroySession, changePassword, isLockedOut, recordFailedAttempt, clearLoginAttempts } from '../services/auth';
+import { verifyAdmin, createSession, validateSession, destroySession, changePassword, takeLoginAttempt, clearLoginAttempts } from '../services/auth';
 
-// Helper to get client IP
+// Helper to get client IP. Each proxy adds the address it saw at the end; what stands before it is only claimed.
 function getClientIP(headers: Record<string, string | undefined>): string {
-    return headers['x-forwarded-for']?.split(',')[0]?.trim()
+    return headers['x-forwarded-for']?.split(',').at(-1)?.trim()
         || headers['x-real-ip']
         || 'unknown';
 }
@@ -15,7 +15,7 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
             const clientIP = getClientIP(headers);
 
             // Silently drop request if locked out (no detailed error to prevent enumeration)
-            if (isLockedOut(clientIP)) {
+            if (!takeLoginAttempt(clientIP)) {
                 set.status = 401;
                 return { success: false, error: 'Invalid password' };
             }
@@ -23,7 +23,6 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
             const isValid = await verifyAdmin(body.password);
 
             if (!isValid) {
-                recordFailedAttempt(clientIP);
                 set.status = 401;
                 return { success: false, error: 'Invalid password' };
             }

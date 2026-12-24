@@ -3,50 +3,41 @@ import { eq } from 'drizzle-orm';
 
 const { settings } = schema;
 
-// Login attempt tracking for lockout
-const loginAttempts = new Map<string, { count: number; lockedUntil: Date | null }>();
+// Wrong passwords an address may send, and all addresses together, before they have to wait.
+// The address comes from a header that a caller can make up, so it cannot be the only limit.
 const MAX_LOGIN_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_ATTEMPTS_TOGETHER = 30;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes, counted from the last attempt
+
+const loginAttempts = new Map<string, { count: number; until: number }>();
+const TOGETHER = ''; // never an address
 
 /**
- * Check if IP is locked out and track failed attempts
+ * Take one login attempt. False while the address, or everyone together, has to wait.
+ * It counts before the password is checked: requests sent at the same moment cannot slip through.
  */
-export function isLockedOut(ip: string): boolean {
-    const record = loginAttempts.get(ip);
-    if (!record) return false;
-
-    if (record.lockedUntil && record.lockedUntil > new Date()) {
-        return true;
+export function takeLoginAttempt(ip: string, now = Date.now()): boolean {
+    for (const [key, { until }] of loginAttempts) {
+        if (until <= now) loginAttempts.delete(key);
     }
 
-    // Reset if lockout expired
-    if (record.lockedUntil && record.lockedUntil <= new Date()) {
-        loginAttempts.delete(ip);
-    }
+    const count = (key: string) => loginAttempts.get(key)?.count ?? 0;
+    if (count(ip) >= MAX_LOGIN_ATTEMPTS || count(TOGETHER) >= MAX_ATTEMPTS_TOGETHER) return false;
 
-    return false;
+    for (const key of [ip, TOGETHER]) {
+        loginAttempts.set(key, { count: count(key) + 1, until: now + LOCKOUT_DURATION_MS });
+    }
+    if (count(ip) === MAX_LOGIN_ATTEMPTS) console.log(`🔒 No more logins from ${ip} for 15 minutes`);
+    if (count(TOGETHER) === MAX_ATTEMPTS_TOGETHER) console.log('🔒 Too many wrong passwords, no logins for 15 minutes');
+    return true;
 }
 
 /**
- * Record a failed login attempt
- */
-export function recordFailedAttempt(ip: string): void {
-    const record = loginAttempts.get(ip) || { count: 0, lockedUntil: null };
-    record.count++;
-
-    if (record.count >= MAX_LOGIN_ATTEMPTS) {
-        record.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-        console.log(`🔒 IP ${ip} locked out until ${record.lockedUntil.toISOString()}`);
-    }
-
-    loginAttempts.set(ip, record);
-}
-
-/**
- * Clear login attempts on successful login
+ * Forget the wrong passwords after a successful login
  */
 export function clearLoginAttempts(ip: string): void {
     loginAttempts.delete(ip);
+    loginAttempts.delete(TOGETHER);
 }
 
 // Simple password hashing using Bun's built-in crypto
