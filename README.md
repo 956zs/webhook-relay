@@ -36,6 +36,15 @@ docker compose up -d
 docker compose pull && docker compose up -d
 ```
 
+### Updating from an image older than 2026-12-25
+
+Images before `0.1.1` did not ask for a login on the settings and log pages. If your instance could be reached by others:
+
+1. Update: `docker compose pull && docker compose up -d`
+2. Replace the Discord webhook of every endpoint (in Discord: channel settings, Integrations, Webhooks), and delete the old one
+3. Set a new secret on every endpoint that uses one
+4. Set a new password if you used the same one elsewhere
+
 ### Docker Run
 
 ```bash
@@ -131,7 +140,7 @@ Everything except `/hook/:slug` and the login needs a session.
 
 ## Docker Images
 
-- Docker Hub: `n1cat956/webhook-relay:latest`
+- Docker Hub: `n1cat956/webhook-relay:latest`, or a fixed version such as `:0.1.1`
 - GitHub Container Registry: `ghcr.io/956zs/webhook-relay:latest`
 
 ## License
