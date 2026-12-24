@@ -8,7 +8,7 @@ const template = (id: string, title: string): Template => ({ id, name: id, descr
 const templates = [template('deploy', '{{service}} 部署失敗'), template('post', '新文章：{{title}}')];
 
 const endpoint = (changes: Partial<Endpoint> = {}): Endpoint => ({
-    id: 'e', name: '部署通知', slug: 'deploy', discordWebhookUrl: '', templateId: 'deploy', secretToken: null, isActive: true, captureMode: false,
+    id: 'e', name: '部署通知', slug: 'deploy', templateId: 'deploy', isActive: true, captureMode: false,
     capturedPayload: null, eventTemplates: null, ignoredEvents: null, createdAt: '', updatedAt: '', ...changes,
 });
 

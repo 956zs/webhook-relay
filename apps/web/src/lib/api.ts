@@ -77,9 +77,7 @@ export interface Endpoint {
     id: string;
     name: string;
     slug: string;
-    discordWebhookUrl: string;
     templateId: string | null;
-    secretToken: string | null;
     isActive: boolean;
     captureMode: boolean;
     capturedPayload: string | null;
@@ -89,23 +87,29 @@ export interface Endpoint {
     updatedAt: string;
 }
 
+/** One endpoint asked for by its id. The list leaves these two out. */
+export interface EndpointDetail extends Endpoint {
+    discordWebhookUrl: string;
+    secretToken: string | null;
+}
+
 export async function getEndpoints() {
     return fetchApi<Endpoint[]>('/api/endpoints');
 }
 
 export async function getEndpoint(id: string) {
-    return fetchApi<Endpoint>(`/api/endpoints/${id}`);
+    return fetchApi<EndpointDetail>(`/api/endpoints/${id}`);
 }
 
-export async function createEndpoint(data: Partial<Endpoint>) {
-    return fetchApi<Endpoint>('/api/endpoints', {
+export async function createEndpoint(data: Partial<EndpointDetail>) {
+    return fetchApi<EndpointDetail>('/api/endpoints', {
         method: 'POST',
         body: JSON.stringify(data),
     });
 }
 
-export async function updateEndpoint(id: string, data: Partial<Endpoint>) {
-    return fetchApi<Endpoint>(`/api/endpoints/${id}`, {
+export async function updateEndpoint(id: string, data: Partial<EndpointDetail>) {
+    return fetchApi<EndpointDetail>(`/api/endpoints/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data),
     });

@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { deleteEndpoint, getEndpoint, getLogs, getTemplates, updateEndpoint, type Endpoint, type Template } from '@/lib/api';
+import { deleteEndpoint, getEndpoint, getLogs, getTemplates, updateEndpoint, type EndpointDetail, type Template } from '@/lib/api';
 import { hookUrl } from '@/lib/browser';
 import { readEvents, routedEvent } from '@/lib/received';
 import { reason } from '@/lib/words';
@@ -32,7 +32,7 @@ interface Form {
     events: Record<string, string>;
 }
 
-function formOf(endpoint: Endpoint, seen: string[]): Form {
+function formOf(endpoint: EndpointDetail, seen: string[]): Form {
     const { templates, ignored } = readEvents(endpoint);
     const events: Record<string, string> = Object.fromEntries(seen.map((event) => [event, DEFAULT]));
     // The relay looks at the ignored events first, so they win here too.
@@ -52,7 +52,7 @@ function formOf(endpoint: Endpoint, seen: string[]): Form {
 export default function EndpointPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
     const router = useRouter();
-    const [endpoint, setEndpoint] = useState<Endpoint | null>(null);
+    const [endpoint, setEndpoint] = useState<EndpointDetail | null>(null);
     const [templates, setTemplates] = useState<Template[]>([]);
     const [form, setForm] = useState<Form | null>(null);
     const [error, setError] = useState<string>();
