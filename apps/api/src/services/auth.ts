@@ -148,3 +148,12 @@ export function validateSession(token: string): boolean {
 export function destroySession(token: string): void {
     sessions.delete(token);
 }
+
+/**
+ * End every session but this one
+ */
+export function destroyOtherSessions(token: string): void {
+    for (const other of sessions.keys()) {
+        if (other !== token) sessions.delete(other);
+    }
+}

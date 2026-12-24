@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia';
-import { verifyAdmin, createSession, validateSession, destroySession, changePassword, takeLoginAttempt, clearLoginAttempts } from '../services/auth';
+import { verifyAdmin, createSession, validateSession, destroySession, destroyOtherSessions, changePassword, takeLoginAttempt, clearLoginAttempts } from '../services/auth';
 
 // Helper to get client IP. Each proxy adds the address it saw at the end; what stands before it is only claimed.
 function getClientIP(headers: Record<string, string | undefined>): string {
@@ -83,6 +83,9 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
                 set.status = 400;
                 return { success: false, error: 'Current password is incorrect' };
             }
+
+            // Whoever got in with the old password is out
+            destroyOtherSessions(token);
 
             return { success: true };
         },
