@@ -1,7 +1,13 @@
 // Use relative path - API calls go through Next.js rewrite to backend
 const API_BASE = '';
 
-interface ApiResponse<T> {
+/** Sent to the window when the session is over, so the app can ask for the password again. */
+export const SIGNED_OUT = 'relay:signed-out';
+
+/** The error of a request that reached no server. */
+export const UNREACHABLE = 'unreachable';
+
+export interface ApiResponse<T> {
     success: boolean;
     data?: T;
     error?: string;
@@ -17,17 +23,30 @@ async function fetchApi<T>(
     endpoint: string,
     options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-    const res = await fetch(`${API_BASE}${endpoint}`, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-        credentials: 'include',
-    });
+    let res: Response;
+    let text: string;
+    try {
+        res = await fetch(`${API_BASE}${endpoint}`, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers,
+            },
+            credentials: 'include',
+        });
+        text = await res.text();
+    } catch {
+        return { success: false, error: UNREACHABLE };
+    }
 
-    const data = await res.json();
-    return data;
+    if (res.status === 401 && !endpoint.startsWith('/api/auth/')) window.dispatchEvent(new Event(SIGNED_OUT));
+    try {
+        const data: unknown = JSON.parse(text);
+        if (data !== null && typeof data === 'object' && 'success' in data) return data as ApiResponse<T>;
+    } catch {
+        // The API answers its own faults in plain text, and the proxy too when the API is not running.
+    }
+    return { success: false, error: res.status >= 500 && !/constraint/i.test(text) ? UNREACHABLE : text };
 }
 
 // Auth
@@ -161,8 +180,12 @@ export async function getLogs(params?: {
     return fetchApi<Log[]>(`/api/logs?${searchParams.toString()}`);
 }
 
+export async function getLog(id: string) {
+    return fetchApi<Log>(`/api/logs/${id}`);
+}
+
 export async function retryLog(id: string) {
-    return fetchApi(`/api/logs/${id}/retry`, { method: 'POST' });
+    return fetchApi<never>(`/api/logs/${id}/retry`, { method: 'POST' }) as Promise<ApiResponse<never> & { logId?: string }>;
 }
 
 export async function deleteLog(id: string) {

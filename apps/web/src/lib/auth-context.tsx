@@ -1,50 +1,60 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { checkAuth, login as apiLogin, logout as apiLogout } from '@/lib/api';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { checkAuth, login as apiLogin, logout as apiLogout, SIGNED_OUT, UNREACHABLE } from '@/lib/api';
+
+type State = 'loading' | 'in' | 'out' | 'offline';
 
 interface AuthContextType {
-    isAuthenticated: boolean;
-    isLoading: boolean;
-    login: (password: string) => Promise<boolean>;
+    state: State;
+    /** Ask the server again who we are. */
+    retry: () => void;
+    /** The error, or nothing when the password was right. */
+    login: (password: string) => Promise<string | undefined>;
     logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [state, setState] = useState<State>('loading');
     const router = useRouter();
 
-    useEffect(() => {
-        checkAuth().then((res) => {
-            setIsAuthenticated(res.success && res.data?.authenticated === true);
-            setIsLoading(false);
-        });
+    const check = useCallback(async () => {
+        const res = await checkAuth();
+        setState(res.success && res.data?.authenticated ? 'in' : res.error === UNREACHABLE ? 'offline' : 'out');
     }, []);
 
-    const login = async (password: string): Promise<boolean> => {
+    useEffect(() => {
+        const signedOut = () => setState('out');
+        window.addEventListener(SIGNED_OUT, signedOut);
+        const start = setTimeout(check);
+        return () => {
+            clearTimeout(start);
+            window.removeEventListener(SIGNED_OUT, signedOut);
+        };
+    }, [check]);
+
+    const retry = () => {
+        setState('loading');
+        void check();
+    };
+
+    const login = async (password: string) => {
         const res = await apiLogin(password);
-        if (res.success) {
-            setIsAuthenticated(true);
-            return true;
-        }
-        return false;
+        if (!res.success) return res.error ?? 'Invalid password';
+        setState('in');
+        return undefined;
     };
 
     const logout = async () => {
         await apiLogout();
-        setIsAuthenticated(false);
+        setState('out');
         router.push('/login');
     };
 
-    return (
-        <AuthContext.Provider value={{ isAuthenticated, isLoading, login, logout }}>
-            {children}
-        </AuthContext.Provider>
-    );
+    return <AuthContext.Provider value={{ state, retry, login, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
