@@ -105,9 +105,11 @@ export const logRoutes = new Elysia({ prefix: '/api/logs' })
             return { success: false, error: 'Endpoint not found' };
         }
 
-        // Parse the original request body and retry
+        // Send the original request again: same body, same event headers.
+        // It already passed the secret check when it came in, so it gets the current secret.
         const payload = JSON.parse(log.requestBody);
-        const result = await processWebhook(endpoint.slug, payload);
+        const headers = log.requestHeaders ? JSON.parse(log.requestHeaders) : undefined;
+        const result = await processWebhook(endpoint.slug, payload, endpoint.secretToken ?? undefined, headers);
 
         return { success: result.success, logId: result.logId, error: result.error };
     })

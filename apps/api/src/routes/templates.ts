@@ -35,6 +35,7 @@ export const templateRoutes = new Elysia({ prefix: '/api/templates' })
                 id,
                 name: body.name,
                 description: body.description || '',
+                eventType: body.eventType || null,
                 embedConfig: body.embedConfig,
                 isBuiltin: false,
             });
@@ -49,6 +50,7 @@ export const templateRoutes = new Elysia({ prefix: '/api/templates' })
             body: t.Object({
                 name: t.String(),
                 description: t.Optional(t.String()),
+                eventType: t.Optional(t.String()),
                 embedConfig: t.String(), // JSON string
             }),
         }
@@ -86,6 +88,7 @@ export const templateRoutes = new Elysia({ prefix: '/api/templates' })
             body: t.Object({
                 name: t.Optional(t.String()),
                 description: t.Optional(t.String()),
+                eventType: t.Optional(t.String()),
                 embedConfig: t.Optional(t.String()),
             }),
         }

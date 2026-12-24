@@ -277,7 +277,7 @@ function transformPayload(
  * Get nested value from object using dot notation path
  */
 function getNestedValue(obj: Record<string, unknown>, path: string): unknown {
-    const keys = path.split('.');
+    const keys = path.replace(/\[(\d+)\]/g, '.$1').split('.');
     let current: unknown = obj;
 
     for (const key of keys) {
