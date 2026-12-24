@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { loggedIn } from '@/lib/session';
 
 // Proxy AI generation requests to bypass CORS
 export async function POST(request: NextRequest) {
+    if (!(await loggedIn(request))) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+
     try {
         const body = await request.json();
         const { provider, apiKey, baseUrl, model, messages, prompt } = body;
