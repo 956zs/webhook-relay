@@ -1,625 +1,223 @@
 'use client';
 
-import { useEffect, useState, use } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { getEndpoint, updateEndpoint, getTemplates, createTemplate, getLogs, type Endpoint, type Template } from '@/lib/api';
-import { Camera } from 'lucide-react';
-import { toast } from 'sonner';
-import { JsonTreeViewer } from '@/components/json-tree-viewer';
-import { EmbedBuilder } from '@/components/embed-builder';
-import { EmbedPreview } from '@/components/embed-preview';
+import { deleteEndpoint, getEndpoint, getLogs, getTemplates, updateEndpoint, type Endpoint, type Template } from '@/lib/api';
+import { hookUrl } from '@/lib/browser';
+import { readEvents, routedEvent } from '@/lib/received';
+import { reason } from '@/lib/words';
+import { Ask, Choice, CopyButton, Loading, Secret, Sentence, Setting, Top, useNote } from '@/components/ui';
 
-interface EmbedConfig {
-    title?: string;
-    description?: string;
-    color?: number;
-    url?: string;
-    timestamp?: boolean;
-    footer?: { text?: string; iconUrl?: string };
-    thumbnail?: { url?: string };
-    image?: { url?: string };
-    author?: { name?: string; url?: string; iconUrl?: string };
-    fields?: Array<{ name: string; value: string; inline?: boolean }>;
+type Mode = 'send' | 'keep' | 'off';
+
+const MODES: Array<{ value: Mode; name: string }> = [
+    { value: 'send', name: '轉送' },
+    { value: 'keep', name: '只收不送' },
+    { value: 'off', name: '停用' },
+];
+
+/** What happens to an event: a template's id, or one of these. */
+const DEFAULT = '';
+const IGNORED = 'ignored';
+
+interface Form {
+    name: string;
+    slug: string;
+    discordWebhookUrl: string;
+    secretToken: string;
+    mode: Mode;
+    captureMode: boolean;
+    templateId: string;
+    events: Record<string, string>;
 }
 
-export default function EndpointEditPage({ params }: { params: Promise<{ id: string }> }) {
-    const resolvedParams = use(params);
+function formOf(endpoint: Endpoint, seen: string[]): Form {
+    const { templates, ignored } = readEvents(endpoint);
+    const events: Record<string, string> = Object.fromEntries(seen.map((event) => [event, DEFAULT]));
+    // The relay looks at the ignored events first, so they win here too.
+    Object.assign(events, templates, Object.fromEntries(ignored.map((event) => [event, IGNORED])));
+    return {
+        name: endpoint.name,
+        slug: endpoint.slug,
+        discordWebhookUrl: endpoint.discordWebhookUrl,
+        secretToken: endpoint.secretToken ?? '',
+        mode: endpoint.isActive ? (endpoint.captureMode ? 'keep' : 'send') : 'off',
+        captureMode: endpoint.captureMode,
+        templateId: endpoint.templateId ?? DEFAULT,
+        events,
+    };
+}
+
+export default function EndpointPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
     const router = useRouter();
     const [endpoint, setEndpoint] = useState<Endpoint | null>(null);
     const [templates, setTemplates] = useState<Template[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isSaving, setIsSaving] = useState(false);
+    const [form, setForm] = useState<Form | null>(null);
+    const [error, setError] = useState<string>();
+    const [saving, setSaving] = useState(false);
+    const [asking, setAsking] = useState(false);
+    const [newEvent, setNewEvent] = useState('');
+    const { note, done, fail, clear } = useNote();
 
-    // Template creation state
-    const [isCreateTemplateOpen, setIsCreateTemplateOpen] = useState(false);
-    const [newTemplateName, setNewTemplateName] = useState('');
-
-    // Form state
-    const [name, setName] = useState('');
-    const [slug, setSlug] = useState('');
-    const [discordWebhookUrl, setDiscordWebhookUrl] = useState('');
-    const [secretToken, setSecretToken] = useState('');
-    const [isActive, setIsActive] = useState(true);
-    const [captureMode, setCaptureMode] = useState(false);
-    const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
-
-    // Event-based template routing
-    const [eventTemplates, setEventTemplates] = useState<Record<string, string>>({});
-    const [ignoredEvents, setIgnoredEvents] = useState<string[]>([]);
-    const [newEventType, setNewEventType] = useState('');
-    const [newEventTemplateId, setNewEventTemplateId] = useState('');
-    const [newIgnoredEvent, setNewIgnoredEvent] = useState('');
-    const [knownEventTypes, setKnownEventTypes] = useState<string[]>([]);
-
-    // Embed builder state
-    const [embedConfig, setEmbedConfig] = useState<EmbedConfig>({});
-    const [samplePayload, setSamplePayload] = useState<Record<string, unknown>>({});
-    const [focusedField, setFocusedField] = useState<string | null>(null);
+    const load = useCallback(async () => {
+        const [found, known, logs] = await Promise.all([getEndpoint(id), getTemplates(), getLogs({ endpointId: id, limit: 100 })]);
+        if (!found.data) return setError(found.error);
+        setError(undefined);
+        setEndpoint(found.data);
+        setTemplates(known.data ?? []);
+        const seen = new Set((logs.data ?? []).map(routedEvent).filter((event) => event !== undefined));
+        setForm(formOf(found.data, [...seen].sort()));
+    }, [id]);
 
     useEffect(() => {
-        loadData();
-    }, [resolvedParams.id]);
+        const start = setTimeout(load);
+        return () => clearTimeout(start);
+    }, [load]);
 
-    async function loadData() {
-        const [endpointRes, templatesRes] = await Promise.all([
-            getEndpoint(resolvedParams.id),
-            getTemplates(),
-        ]);
-
-        if (endpointRes.success && endpointRes.data) {
-            const ep = endpointRes.data;
-            setEndpoint(ep);
-            setName(ep.name);
-            setSlug(ep.slug);
-            setDiscordWebhookUrl(ep.discordWebhookUrl);
-            setSecretToken(ep.secretToken || '');
-            setIsActive(ep.isActive);
-            setCaptureMode(ep.captureMode);
-            setSelectedTemplateId(ep.templateId);
-
-            // Parse event templates
-            if (ep.eventTemplates) {
-                try {
-                    setEventTemplates(JSON.parse(ep.eventTemplates));
-                } catch {
-                    // ignore parse errors
-                }
-            }
-
-            // Parse ignored events
-            if (ep.ignoredEvents) {
-                try {
-                    setIgnoredEvents(JSON.parse(ep.ignoredEvents));
-                } catch {
-                    // ignore parse errors
-                }
-            }
-
-            if (ep.capturedPayload) {
-                try {
-                    setSamplePayload(JSON.parse(ep.capturedPayload));
-                } catch {
-                    // ignore parse errors
-                }
-            }
-        }
-
-        if (templatesRes.success && templatesRes.data) {
-            setTemplates(templatesRes.data);
-
-            // Load template config if selected
-            if (endpointRes.data?.templateId) {
-                const template = templatesRes.data.find((t) => t.id === endpointRes.data!.templateId);
-                if (template) {
-                    try {
-                        setEmbedConfig(JSON.parse(template.embedConfig));
-                    } catch {
-                        // ignore parse errors
-                    }
-                }
-            }
-        }
-
-        // Fetch logs to extract known event types
-        if (endpointRes.data) {
-            const logsRes = await getLogs({ endpointId: endpointRes.data.id, limit: 100 });
-            if (logsRes.success && logsRes.data) {
-                const eventTypes = new Set<string>();
-                for (const log of logsRes.data) {
-                    if (log.requestHeaders) {
-                        try {
-                            const headers = JSON.parse(log.requestHeaders);
-                            const eventType = headers['x-webhook-event'] || headers['X-Webhook-Event'];
-                            if (eventType) {
-                                eventTypes.add(eventType);
-                            }
-                        } catch {
-                            // ignore parse errors
-                        }
-                    }
-                }
-                setKnownEventTypes(Array.from(eventTypes).sort());
-            }
-        }
-
-        setIsLoading(false);
-    }
-
-    async function handleSave() {
-        setIsSaving(true);
-
-        const res = await updateEndpoint(resolvedParams.id, {
-            name,
-            slug,
-            discordWebhookUrl,
-            secretToken: secretToken || null,
-            isActive,
-            captureMode,
-            templateId: selectedTemplateId,
-            eventTemplates: Object.keys(eventTemplates).length > 0 ? JSON.stringify(eventTemplates) : null,
-            ignoredEvents: ignoredEvents.length > 0 ? JSON.stringify(ignoredEvents) : null,
-        });
-
-        if (res.success) {
-            toast.success('Endpoint saved!');
-        } else {
-            toast.error(res.error || 'Failed to save');
-        }
-        setIsSaving(false);
-    }
-
-    async function handleCreateTemplate() {
-        if (!newTemplateName.trim()) {
-            toast.error('請為您的範本命名。');
-            return;
-        }
-
-        const res = await createTemplate({
-            name: newTemplateName,
-            description: 'Created for ' + name,
-            embedConfig: JSON.stringify(embedConfig),
-        });
-
-        if (res.success && res.data) {
-            toast.success('範本已建立並套用！');
-            setSelectedTemplateId(res.data.id);
-            setCaptureMode(false);
-            setTemplates([...templates, res.data]);
-            setIsCreateTemplateOpen(false);
-            setNewTemplateName('');
-
-            // Save endpoint with new template
-            await updateEndpoint(resolvedParams.id, {
-                templateId: res.data.id,
-                captureMode: false,
-            });
-        } else {
-            toast.error(res.error || 'Failed to create template');
-        }
-    }
-
-    function handleVariableClick(path: string) {
-        const variable = `{{${path}}}`;
-        // This would insert the variable into the focused field
-        // For now, just copy to clipboard
-        navigator.clipboard.writeText(variable);
-        toast.success(`Copied ${variable} to clipboard`);
-    }
-
-    if (isLoading) {
+    if (!endpoint || !form) {
         return (
-            <div className="flex items-center justify-center py-12">
-                <div className="animate-pulse text-primary">Loading...</div>
-            </div>
+            <main className="screen">
+                <Top><Link href="/endpoints" className="word">所有端點</Link></Top>
+                {error ? <Sentence actions={<Link href="/endpoints" className="pill pill-white">所有端點</Link>}>{reason(error)}</Sentence> : <div className="py-14"><Loading /></div>}
+            </main>
         );
     }
 
-    if (!endpoint) {
-        return (
-            <div className="text-center py-12">
-                <p className="text-muted-foreground">找不到此端點。它可能已被刪除或連結有誤。</p>
-                <Button variant="link" onClick={() => router.push('/endpoints')}>
-                    返回端點列表
-                </Button>
-            </div>
-        );
+    const change = (changes: Partial<Form>) => {
+        clear();
+        setForm({ ...form, ...changes });
+    };
+
+    async function save(event: React.FormEvent) {
+        event.preventDefault();
+        if (!form) return;
+        setSaving(true);
+        clear();
+        const events = Object.entries(form.events);
+        const routes = events.filter(([, to]) => to !== DEFAULT && to !== IGNORED);
+        const ignored = events.filter(([, to]) => to === IGNORED).map(([name]) => name);
+        const res = await updateEndpoint(id, {
+            name: form.name,
+            slug: form.slug,
+            discordWebhookUrl: form.discordWebhookUrl,
+            secretToken: form.secretToken || null,
+            isActive: form.mode !== 'off',
+            captureMode: form.mode === 'off' ? form.captureMode : form.mode === 'keep',
+            templateId: form.templateId || null,
+            eventTemplates: routes.length > 0 ? JSON.stringify(Object.fromEntries(routes)) : null,
+            ignoredEvents: ignored.length > 0 ? JSON.stringify(ignored) : null,
+        });
+        setSaving(false);
+        if (!res.success || !res.data) return fail(`沒有儲存：${reason(res.error)}`);
+        setEndpoint(res.data);
+        done('已儲存');
     }
 
-    const apiBase = typeof window !== 'undefined' ? window.location.origin : '';
+    async function remove() {
+        const res = await deleteEndpoint(id);
+        if (res.success) router.push('/endpoints');
+        else fail(`沒有刪除：${reason(res.error)}`);
+    }
+
+    function addEvent() {
+        const event = newEvent.trim();
+        if (!form || !event) return;
+        if (!(event in form.events)) change({ events: { ...form.events, [event]: DEFAULT } });
+        setNewEvent('');
+    }
+
+    const ready = endpoint.captureMode && Boolean(endpoint.capturedPayload) && !endpoint.templateId;
+    const editTemplate = form.templateId ? `/templates/${form.templateId}?endpoint=${id}` : `/templates/new?endpoint=${id}`;
+    const options = templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>);
 
     return (
-        <div className="space-y-8">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground truncate">{endpoint.name}</h1>
-                    <p className="text-muted-foreground mt-1 font-mono text-xs sm:text-sm break-all">
-                        {apiBase}/hook/{endpoint.slug}
-                    </p>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                    <Button variant="outline" size="sm" onClick={() => router.push('/endpoints')}>
-                        Back
-                    </Button>
-                    <Button
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        size="sm"
-                    >
-                        {isSaving ? 'Saving...' : 'Save'}
-                    </Button>
-                </div>
-            </div>
+        <main>
+            <form className="screen" onSubmit={save}>
+                <Top><Link href="/endpoints" className="word">所有端點</Link></Top>
 
-            <Tabs defaultValue={endpoint.capturedPayload ? 'template' : 'settings'} className="space-y-6">
-                <TabsList className="bg-secondary/50 flex-wrap h-auto gap-1 p-1">
-                    <TabsTrigger value="settings" className="text-sm">Settings</TabsTrigger>
-                    <TabsTrigger value="template" className="text-sm">
-                        <span className="hidden sm:inline">Template Builder</span>
-                        <span className="sm:hidden">Template</span>
-                        {endpoint.capturedPayload && captureMode && (
-                            <Badge className="ml-1 sm:ml-2 bg-yellow-500/20 text-yellow-400 text-xs">Config</Badge>
-                        )}
-                    </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="settings" className="space-y-4">
-                    <Card className="border-border bg-card/30">
-                        <CardHeader>
-                            <CardTitle className="text-foreground">Endpoint Settings</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">Name</Label>
-                                    <Input
-                                        id="name"
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                        className="bg-input border border-border"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="slug">Slug</Label>
-                                    <Input
-                                        id="slug"
-                                        value={slug}
-                                        onChange={(e) => setSlug(e.target.value)}
-                                        className="bg-input border border-border"
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="discordWebhookUrl">Discord Webhook URL</Label>
-                                <Input
-                                    id="discordWebhookUrl"
-                                    value={discordWebhookUrl}
-                                    onChange={(e) => setDiscordWebhookUrl(e.target.value)}
-                                    className="bg-input border border-border"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="secretToken">Secret Token (optional)</Label>
-                                <Input
-                                    id="secretToken"
-                                    type="password"
-                                    placeholder="Leave empty to disable"
-                                    value={secretToken}
-                                    onChange={(e) => setSecretToken(e.target.value)}
-                                    className="bg-input border border-border"
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    If set, incoming requests must include X-Webhook-Secret header
-                                </p>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="templateId">Default Template</Label>
-                                <select
-                                    id="templateId"
-                                    value={selectedTemplateId || ''}
-                                    onChange={(e) => setSelectedTemplateId(e.target.value || null)}
-                                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
-                                >
-                                    <option value="">No Template (passthrough)</option>
-                                    {templates.map((template) => (
-                                        <option key={template.id} value={template.id}>
-                                            {template.name}
-                                            {template.eventType ? ` (${template.eventType})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                                <p className="text-xs text-muted-foreground">
-                                    Fallback template when no event-specific mapping is found
-                                </p>
-                            </div>
-
-                            {/* Event-Template Mapping */}
-                            <div className="space-y-4 pt-4 border-t border-border">
-                                <div>
-                                    <Label className="text-base">Event Routing</Label>
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                        Route different event types to different templates based on X-Webhook-Event header
-                                    </p>
-                                </div>
-
-                                {/* Existing mappings */}
-                                {Object.keys(eventTemplates).length > 0 && (
-                                    <div className="space-y-2">
-                                        {Object.entries(eventTemplates).map(([eventType, templateId]) => {
-                                            const template = templates.find(t => t.id === templateId);
-                                            return (
-                                                <div key={eventType} className="flex items-center justify-between bg-secondary/50 rounded-lg px-3 py-2">
-                                                    <div className="flex items-center gap-3">
-                                                        <code className="text-sm text-primary bg-primary/10 px-2 py-0.5 rounded">{eventType}</code>
-                                                        <span className="text-muted-foreground">→</span>
-                                                        <span className="text-sm text-foreground">
-                                                            {template?.name || `Unknown (${templateId.slice(0, 8)}...)`}
-                                                        </span>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            const newMappings = { ...eventTemplates };
-                                                            delete newMappings[eventType];
-                                                            setEventTemplates(newMappings);
-                                                        }}
-                                                        className="text-red-400 hover:text-red-300 text-sm hover:underline"
-                                                    >
-                                                        Remove
-                                                    </button>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-
-                                {/* Add new mapping */}
-                                <div className="bg-secondary/30 rounded-lg p-3 space-y-3">
-                                    <p className="text-xs text-muted-foreground">Add event route:</p>
-                                    <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,auto] gap-2 items-end">
-                                        <div>
-                                            <label className="text-xs text-muted-foreground mb-1 block">When event type is...</label>
-                                            {knownEventTypes.length > 0 ? (
-                                                <select
-                                                    value={newEventType}
-                                                    onChange={(e) => setNewEventType(e.target.value)}
-                                                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
-                                                >
-                                                    <option value="">Select event type</option>
-                                                    {knownEventTypes
-                                                        .filter(et => !eventTemplates[et])
-                                                        .map((eventType) => (
-                                                            <option key={eventType} value={eventType}>
-                                                                {eventType}
-                                                            </option>
-                                                        ))}
-                                                </select>
-                                            ) : (
-                                                <Input
-                                                    placeholder="e.g. POST_CREATE"
-                                                    value={newEventType}
-                                                    onChange={(e) => setNewEventType(e.target.value)}
-                                                    className="bg-input border border-border"
-                                                />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <label className="text-xs text-muted-foreground mb-1 block">Use this template...</label>
-                                            <select
-                                                value={newEventTemplateId}
-                                                onChange={(e) => setNewEventTemplateId(e.target.value)}
-                                                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-muted-foreground"
-                                            >
-                                                <option value="">Select template</option>
-                                                {templates.map((template) => (
-                                                    <option key={template.id} value={template.id}>
-                                                        {template.name}
-                                                        {template.eventType ? ` (${template.eventType})` : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => {
-                                                if (newEventType && newEventTemplateId) {
-                                                    setEventTemplates({ ...eventTemplates, [newEventType]: newEventTemplateId });
-                                                    setNewEventType('');
-                                                    setNewEventTemplateId('');
-                                                }
-                                            }}
-                                            disabled={!newEventType || !newEventTemplateId}
-                                            className="border-primary/50 text-primary"
-                                        >
-                                            Add
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Ignored Events */}
-                            <div className="space-y-3 pt-4 border-t border-border">
-                                <Label>Ignored Events</Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Events in this list will be silently ignored (not logged, not forwarded)
-                                </p>
-
-                                {ignoredEvents.length > 0 && (
-                                    <div className="flex flex-wrap gap-2">
-                                        {ignoredEvents.map((event) => (
-                                            <span key={event} className="inline-flex items-center gap-1 bg-secondary rounded-full px-3 py-1 text-sm text-muted-foreground">
-                                                {event}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setIgnoredEvents(ignoredEvents.filter(e => e !== event))}
-                                                    className="text-muted-foreground hover:text-destructive"
-                                                >
-                                                    ✕
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-
-                                <div className="flex gap-2">
-                                    <Input
-                                        placeholder="Event type to ignore"
-                                        value={newIgnoredEvent}
-                                        onChange={(e) => setNewIgnoredEvent(e.target.value)}
-                                        className="bg-input border border-border"
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => {
-                                            if (newIgnoredEvent && !ignoredEvents.includes(newIgnoredEvent)) {
-                                                setIgnoredEvents([...ignoredEvents, newIgnoredEvent]);
-                                                setNewIgnoredEvent('');
-                                            }
-                                        }}
-                                        className="border-border"
-                                    >
-                                        Add
-                                    </Button>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-4 pt-4">
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <Checkbox
-                                        checked={isActive}
-                                        onCheckedChange={(checked) => setIsActive(checked === true)}
-                                    />
-                                    <span className="text-muted-foreground">Endpoint Active</span>
-                                </label>
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <Checkbox
-                                        checked={captureMode}
-                                        onCheckedChange={(checked) => setCaptureMode(checked === true)}
-                                    />
-                                    <span className="text-muted-foreground flex items-center gap-1.5">
-                                        <Camera className="w-4 h-4" />
-                                        Capture Mode
-                                    </span>
-                                </label>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="template" className="space-y-4">
-                    {/* Captured Payload Notice */}
-                    {endpoint.capturedPayload && captureMode && (
-                        <Card className="border-yellow-500/50 bg-yellow-500/10">
-                            <CardContent className="py-4">
-                                <p className="text-yellow-400 font-medium flex items-center gap-2">
-                                    <Camera className="w-5 h-5" />
-                                    Payload captured! Configure your embed template below, then save to start forwarding.
-                                </p>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    <div className="grid lg:grid-cols-2 gap-6">
-                        {/* Left Panel: JSON Tree Viewer */}
-                        <Card className="border-border bg-card/30">
-                            <CardHeader>
-                                <CardTitle className="text-foreground text-lg">Incoming Payload</CardTitle>
-                                <CardDescription>Click a property to copy its variable</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                {Object.keys(samplePayload).length > 0 ? (
-                                    <JsonTreeViewer
-                                        data={samplePayload}
-                                        onPropertyClick={handleVariableClick}
-                                    />
-                                ) : (
-                                    <div className="text-center py-8">
-                                        <p className="text-muted-foreground">No sample payload</p>
-                                        <p className="text-muted-foreground/70 text-sm mt-1">
-                                            Paste a JSON sample or wait for capture mode to receive one
-                                        </p>
-                                        <textarea
-                                            className="mt-4 w-full h-32 bg-background border border-border rounded-lg p-3 text-muted-foreground font-mono text-sm"
-                                            placeholder='{"example": "payload", "user": {"name": "test"}}'
-                                            onChange={(e) => {
-                                                try {
-                                                    setSamplePayload(JSON.parse(e.target.value));
-                                                } catch {
-                                                    // ignore
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Right Panel: Embed Builder & Preview */}
-                        <div className="space-y-4">
-                            <Card className="border-border bg-card/30">
-                                <CardHeader>
-                                    <CardTitle className="text-foreground text-lg">Embed Builder</CardTitle>
-                                    <CardDescription>Configure your Discord embed</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <EmbedBuilder
-                                        config={embedConfig}
-                                        onChange={setEmbedConfig}
-                                        onFieldFocus={setFocusedField}
-                                    />
-                                </CardContent>
-                            </Card>
-
-                            <Card className="border-border bg-card/30">
-                                <CardHeader>
-                                    <CardTitle className="text-foreground text-lg">Preview</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <EmbedPreview config={embedConfig} data={samplePayload} />
-                                </CardContent>
-                            </Card>
-
-                            <Dialog open={isCreateTemplateOpen} onOpenChange={setIsCreateTemplateOpen}>
-                                <DialogTrigger asChild>
-                                    <Button className="w-full">
-                                        完成設定並啟用
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                        <DialogTitle>儲存為新範本</DialogTitle>
-                                    </DialogHeader>
-                                    <div className="space-y-4 py-4">
-                                        <p className="text-sm text-muted-foreground">
-                                            為這個新的範本設定命名，以便將來可以重複使用它。
-                                        </p>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="new-template-name">範本名稱 *</Label>
-                                            <Input
-                                                id="new-template-name"
-                                                placeholder="例如：GitHub 推送更新"
-                                                value={newTemplateName}
-                                                onChange={(e) => setNewTemplateName(e.target.value)}
-                                            />
-                                        </div>
-                                        <Button onClick={handleCreateTemplate} className="w-full">儲存並啟用端點</Button>
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
+                <div className="self-center py-12">
+                    <input
+                        required
+                        aria-label="端點名稱"
+                        className="entry text-title leading-[1.2] font-semibold tracking-[-.035em]"
+                        value={form.name}
+                        onChange={(event) => change({ name: event.target.value })}
+                    />
+                    <div className="mt-8 mb-12 flex flex-wrap items-center gap-x-6 gap-y-4 text-second leading-tight font-semibold tracking-[-.02em] max-[899px]:text-line">
+                        <label className="flex max-w-full min-w-0 items-baseline max-[899px]:flex-wrap">
+                            <span className="text-dim">{hookUrl('')}</span>
+                            <input required aria-label="網址名稱" className="entry field-sizing-content max-w-full" value={form.slug} onChange={(event) => change({ slug: event.target.value })} />
+                        </label>
+                        <CopyButton text={hookUrl(endpoint.slug)}>複製網址</CopyButton>
                     </div>
-                </TabsContent>
-            </Tabs>
-        </div>
+
+                    <Choice label="收到之後" className="mb-6 text-second" options={MODES} value={form.mode} onChange={(mode) => change({ mode })} />
+
+                    <Setting name="Discord 網址">
+                        {(field) => <input id={field} required type="url" className="entry" value={form.discordWebhookUrl} onChange={(event) => change({ discordWebhookUrl: event.target.value })} />}
+                    </Setting>
+                    <Setting name="密鑰">
+                        {(field) => (
+                            <>
+                                <Secret id={field} value={form.secretToken} placeholder="沒有設，誰都能送" onChange={(secretToken) => change({ secretToken })} />
+                                {form.secretToken && <p className="mt-2 text-base text-dim">對方要在 X-Webhook-Secret 標頭帶上它</p>}
+                            </>
+                        )}
+                    </Setting>
+                    <Setting name="範本" action={<Link href={editTemplate} className="word">{form.templateId ? '編輯' : '建立'}</Link>}>
+                        {(field) => (
+                            <select id={field} className="entry" value={form.templateId} onChange={(event) => change({ templateId: event.target.value })}>
+                                <option value={DEFAULT}>沒有，原樣轉送</option>
+                                {options}
+                            </select>
+                        )}
+                    </Setting>
+
+                    {Object.entries(form.events).map(([event, to]) => (
+                        <Setting
+                            key={event}
+                            name={event}
+                            action={to !== DEFAULT && to !== IGNORED ? <Link href={`/templates/${to}?endpoint=${id}`} className="word">編輯</Link> : undefined}
+                        >
+                            {(field) => (
+                                <select id={field} className="entry" value={to} onChange={(change_) => change({ events: { ...form.events, [event]: change_.target.value } })}>
+                                    <option value={DEFAULT}>和其他事件一樣</option>
+                                    <option value={IGNORED}>不理會</option>
+                                    {to !== DEFAULT && to !== IGNORED && !templates.some((template) => template.id === to) && <option value={to}>已刪除的範本</option>}
+                                    {options}
+                                </select>
+                            )}
+                        </Setting>
+                    ))}
+                    <Setting name="加一種事件" action={newEvent.trim() ? <button type="button" className="word" onClick={addEvent}>加入</button> : undefined}>
+                        {(field) => (
+                            <input
+                                id={field}
+                                className="entry"
+                                placeholder="X-Webhook-Event 的值"
+                                value={newEvent}
+                                onChange={(event) => setNewEvent(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                                    event.preventDefault();
+                                    addEvent();
+                                }}
+                            />
+                        )}
+                    </Setting>
+                </div>
+
+                <div className="actions">
+                    {ready && <Link href={`/templates/new?endpoint=${id}`} className="pill pill-white">用收到的那則建立範本</Link>}
+                    <button type="submit" className={`pill ${ready ? '' : 'pill-white'}`} disabled={saving}>{saving ? '儲存中' : '儲存'}</button>
+                    <Link href={`/logs?endpoint=${id}`} className="pill">紀錄</Link>
+                    <button type="button" className="pill pill-red" onClick={() => setAsking(true)}>刪除</button>
+                    {note}
+                </div>
+            </form>
+            <Ask open={asking} question={`刪除「${endpoint.name}」和它的所有紀錄？`} yes="刪除" onYes={remove} onClose={() => setAsking(false)} />
+        </main>
     );
 }

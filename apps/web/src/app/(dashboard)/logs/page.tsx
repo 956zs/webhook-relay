@@ -1,285 +1,153 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getLogs, retryLog, deleteLog, clearLogs, getEndpoints, type Log, type Endpoint } from '@/lib/api';
-import { toast } from 'sonner';
-import { Trash2, RefreshCw, Check, X, Clock, Camera, ChevronDown, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { clearLogs, getEndpoints, getLogs, getTemplates, retryLog, type Endpoint, type Log, type Template } from '@/lib/api';
+import { onBlack } from '@/lib/color';
+import { headline, received } from '@/lib/received';
+import { reason, when } from '@/lib/words';
+import { Words } from '@/components/message';
+import { Ask, Choice, Loading, Sentence, Top, useNote } from '@/components/ui';
 
-export default function LogsPage() {
-    const [logs, setLogs] = useState<Log[]>([]);
-    const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
-    const [page, setPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
-    const [filter, setFilter] = useState({ status: '', endpointId: '' });
-    const [expandedLog, setExpandedLog] = useState<string | null>(null);
+const STATUSES = [
+    { value: '', name: '全部' },
+    { value: 'success', name: '送到了' },
+    { value: 'failed', name: '沒送到' },
+    { value: 'captured', name: '只收下' },
+];
 
-    useEffect(() => {
-        loadEndpoints();
-    }, []);
+const PER_PAGE = 20;
 
-    useEffect(() => {
-        loadLogs();
-    }, [page, filter]);
-
-    async function loadEndpoints() {
-        const res = await getEndpoints();
-        if (res.success && res.data) {
-            setEndpoints(res.data);
-        }
-    }
-
-    async function loadLogs() {
-        const res = await getLogs({
-            page,
-            limit: 20,
-            status: filter.status || undefined,
-            endpointId: filter.endpointId || undefined,
-        });
-        if (res.success && res.data) {
-            setLogs(res.data);
-            if (res.pagination) {
-                setTotalPages(res.pagination.totalPages);
-            }
-        }
-    }
-
-    async function handleRetry(id: string) {
-        const res = await retryLog(id);
-        if (res.success) {
-            toast.success('Webhook resent!');
-            loadLogs();
-        } else {
-            toast.error(res.error || 'Failed to retry');
-        }
-    }
-
-    async function handleDelete(id: string) {
-        const res = await deleteLog(id);
-        if (res.success) {
-            toast.success('Log deleted');
-            loadLogs();
-        } else {
-            toast.error(res.error || 'Failed to delete');
-        }
-    }
-
-    async function handleClearAll() {
-        if (!confirm('Are you sure you want to clear all logs?')) return;
-
-        const res = await clearLogs(filter);
-        if (res.success) {
-            toast.success('Logs cleared');
-            loadLogs();
-        } else {
-            toast.error(res.error || 'Failed to clear logs');
-        }
-    }
-
-    return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Logs</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Webhook request history</p>
-                </div>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleClearAll}
-                    className="border-red-500/50 text-red-400 hover:text-red-300 hover:bg-red-500/20 gap-2"
-                >
-                    <Trash2 className="w-4 h-4" />
-                    <span className="hidden sm:inline">Clear All</span>
-                    <span className="sm:hidden">Clear</span>
-                </Button>
-            </div>
-
-            {/* Filters */}
-            <Card className="border-border bg-card/30">
-                <CardContent className="p-3 sm:p-4">
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <select
-                            value={filter.status}
-                            onChange={(e) => setFilter({ ...filter, status: e.target.value })}
-                            className="bg-input border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground w-full sm:w-auto"
-                        >
-                            <option value="">All Statuses</option>
-                            <option value="success">Success</option>
-                            <option value="failed">Failed</option>
-                            <option value="captured">Captured</option>
-                        </select>
-                        <select
-                            value={filter.endpointId}
-                            onChange={(e) => setFilter({ ...filter, endpointId: e.target.value })}
-                            className="bg-input border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground w-full sm:w-auto"
-                        >
-                            <option value="">All Endpoints</option>
-                            {endpoints.map((ep) => (
-                                <option key={ep.id} value={ep.id}>
-                                    {ep.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Logs Table */}
-            <Card className="border-border bg-card/30">
-                <CardContent className="p-0 overflow-x-auto">
-                    {logs.length === 0 ? (
-                        <div className="py-12 text-center text-muted-foreground">No logs found</div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="border-border hover:bg-transparent">
-                                    <TableHead className="text-muted-foreground w-8"></TableHead>
-                                    <TableHead className="text-muted-foreground">Status</TableHead>
-                                    <TableHead className="text-muted-foreground">Endpoint</TableHead>
-                                    <TableHead className="text-muted-foreground">Time</TableHead>
-                                    <TableHead className="text-muted-foreground">Response</TableHead>
-                                    <TableHead className="text-muted-foreground"></TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {logs.map((log) => (
-                                    <>
-                                        <TableRow
-                                            key={log.id}
-                                            className="border-border cursor-pointer hover:bg-secondary/50"
-                                            onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)}
-                                        >
-                                            <TableCell>
-                                                {expandedLog === log.id ? (
-                                                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                                ) : (
-                                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                <StatusBadge status={log.status} />
-                                            </TableCell>
-                                            <TableCell className="text-foreground">
-                                                {endpoints.find((e) => e.id === log.endpointId)?.name || 'Unknown'}
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground text-sm">
-                                                {new Date(log.createdAt).toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground text-sm">
-                                                {log.responseStatus || '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                                                    {log.status === 'failed' && (
-                                                        <Button variant="ghost" size="sm" onClick={() => handleRetry(log.id)} className="gap-1">
-                                                            <RefreshCw className="w-4 h-4" />
-                                                            Retry
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="text-red-400 gap-1"
-                                                        onClick={() => handleDelete(log.id)}
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                        {expandedLog === log.id && (
-                                            <TableRow className="border-border bg-background/50">
-                                                <TableCell colSpan={6}>
-                                                    <div className="space-y-4 p-4">
-                                                        {log.requestHeaders && (
-                                                            <div>
-                                                                <span className="text-muted-foreground text-sm">Request Headers:</span>
-                                                                <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
-                                                                    {JSON.stringify(JSON.parse(log.requestHeaders), null, 2)}
-                                                                </pre>
-                                                            </div>
-                                                        )}
-                                                        <div>
-                                                            <span className="text-muted-foreground text-sm">Request Body:</span>
-                                                            <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
-                                                                {JSON.stringify(JSON.parse(log.requestBody), null, 2)}
-                                                            </pre>
-                                                        </div>
-                                                        {log.transformedPayload && (
-                                                            <div>
-                                                                <span className="text-muted-foreground text-sm">Transformed Payload:</span>
-                                                                <pre className="mt-1 p-3 bg-background rounded-lg text-xs text-foreground overflow-auto max-h-40">
-                                                                    {JSON.stringify(JSON.parse(log.transformedPayload), null, 2)}
-                                                                </pre>
-                                                            </div>
-                                                        )}
-                                                        {log.errorMessage && (
-                                                            <div>
-                                                                <span className="text-muted-foreground text-sm">Error:</span>
-                                                                <pre className="mt-1 p-3 bg-red-950/50 rounded-lg text-xs text-red-300 overflow-auto">
-                                                                    {log.errorMessage}
-                                                                </pre>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-                <div className="flex justify-center gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page <= 1}
-                        onClick={() => setPage(page - 1)}
-                    >
-                        Previous
-                    </Button>
-                    <span className="px-4 py-2 text-muted-foreground">
-                        Page {page} of {totalPages}
-                    </span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        Next
-                    </Button>
-                </div>
-            )}
-        </div>
-    );
+interface Data {
+    query: string;
+    logs: Log[];
+    total: number;
+    pages: number;
 }
 
-function StatusBadge({ status }: { status: string }) {
-    const variants: Record<string, { icon: React.ComponentType<{ className?: string }>; className: string; label: string }> = {
-        success: { icon: Check, className: 'bg-green-500/20 text-green-400 border-green-500/30', label: 'Success' },
-        failed: { icon: X, className: 'bg-red-500/20 text-red-400 border-red-500/30', label: 'Failed' },
-        pending: { icon: Clock, className: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', label: 'Pending' },
-        captured: { icon: Camera, className: 'bg-blue-500/20 text-blue-400 border-blue-500/30', label: 'Captured' },
-    };
+export default function LogsPage() {
+    const router = useRouter();
+    const search = useSearchParams();
+    const status = STATUSES.some((option) => option.value === search.get('status')) ? (search.get('status') ?? '') : '';
+    const endpointId = search.get('endpoint') ?? '';
+    const page = Math.max(1, Math.trunc(Number(search.get('page'))) || 1);
+    const query = search.toString();
 
-    const variant = variants[status] || variants.pending;
-    const Icon = variant.icon;
+    const [data, setData] = useState<Data>();
+    const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
+    const [templates, setTemplates] = useState<Template[]>([]);
+    const [error, setError] = useState<string>();
+    const [asking, setAsking] = useState(false);
+    const [sending, setSending] = useState<string>();
+    const { note, done, fail, clear } = useNote();
+
+    const load = useCallback(async () => {
+        const [logs, all, known] = await Promise.all([
+            getLogs({ page, limit: PER_PAGE, status: status || undefined, endpointId: endpointId || undefined }),
+            getEndpoints(),
+            getTemplates(),
+        ]);
+        if (!logs.data) return setError(logs.error);
+        setError(undefined);
+        setEndpoints(all.data ?? []);
+        setTemplates(known.data ?? []);
+        setData({ query, logs: logs.data, total: logs.pagination?.total ?? logs.data.length, pages: logs.pagination?.totalPages ?? 1 });
+    }, [page, status, endpointId, query]);
+
+    useEffect(() => {
+        const start = setTimeout(load);
+        return () => clearTimeout(start);
+    }, [load]);
+
+    function go(changes: Record<string, string>) {
+        const next = new URLSearchParams(search);
+        for (const [key, value] of Object.entries({ page: '', ...changes })) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+        }
+        clear();
+        router.push(next.size > 0 ? `/logs?${next}` : '/logs');
+    }
+
+    async function sendAgain(id: string) {
+        setSending(id);
+        clear();
+        const res = await retryLog(id);
+        setSending(undefined);
+        const keeps = endpoints.find((endpoint) => endpoint.id === data?.logs.find((log) => log.id === id)?.endpointId)?.captureMode;
+        if (res.success) done(!res.logId ? '這種事件設成不理會，沒有送出' : keeps ? '收下了，這個端點只收不送' : '送到了');
+        else fail(`沒送到：${reason(res.error)}`);
+        await load();
+    }
+
+    async function removeAll() {
+        const res = await clearLogs({ status: status || undefined, endpointId: endpointId || undefined });
+        if (!res.success) return fail(`沒有刪除：${reason(res.error)}`);
+        go({});
+        await load();
+    }
+
+    const nameOf = (id: string) => endpoints.find((endpoint) => endpoint.id === id)?.name ?? '';
 
     return (
-        <Badge className={`${variant.className} gap-1`}>
-            <Icon className="w-3 h-3" />
-            {variant.label}
-        </Badge>
+        <main className="screen">
+            <Top />
+            {!data ? (
+                error ? <Sentence actions={<button type="button" className="pill pill-white" onClick={load}>再試一次</button>}>{reason(error)}</Sentence> : <div className="py-14"><Loading /></div>
+            ) : (
+                <>
+                    <div className="py-10">
+                        <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-12 gap-y-5">
+                            <Choice label="結果" className="text-second leading-tight max-[899px]:text-line" options={STATUSES} value={status} onChange={(value) => go({ status: value })} />
+                            {endpoints.length > 0 && (
+                                <select aria-label="端點" className="entry w-auto max-w-[16em] text-line" value={endpointId} onChange={(event) => go({ endpoint: event.target.value })}>
+                                    <option value="">所有端點</option>
+                                    {endpoints.map((endpoint) => <option key={endpoint.id} value={endpoint.id}>{endpoint.name}</option>)}
+                                </select>
+                            )}
+                        </div>
+                        {data.logs.length === 0 ? (
+                            <p className="text-title leading-tight font-semibold tracking-[-.03em]">{status || endpointId ? '沒有這種紀錄' : '還沒有紀錄'}</p>
+                        ) : (
+                            <ul aria-busy={data.query !== query}>
+                                {data.logs.map((log) => {
+                                    const { message, fate, error: why } = received(log, endpoints.find((endpoint) => endpoint.id === log.endpointId), templates);
+                                    return (
+                                        <li key={log.id} className="relative flex items-baseline gap-x-8 py-2.5 max-[899px]:flex-wrap max-[899px]:gap-x-4" style={{ '--color': onBlack(message.color) } as CSSProperties}>
+                                            <Link href={`/?log=${log.id}`} className="min-w-0 flex-1 truncate text-second leading-[1.25] font-semibold tracking-[-.02em] after:absolute after:inset-0 hover:underline max-[899px]:basis-full max-[899px]:text-line">
+                                                <Words parts={headline(message)} />
+                                            </Link>
+                                            {fate === 'failed' && (
+                                                <>
+                                                    <span className="max-w-[18em] min-w-0 truncate text-red">{reason(why)}</span>
+                                                    <button type="button" className="word relative" disabled={sending !== undefined} onClick={() => sendAgain(log.id)}>{sending === log.id ? '傳送中' : '再傳一次'}</button>
+                                                </>
+                                            )}
+                                            {fate === 'waiting' && <span className="whitespace-nowrap text-dim">等範本</span>}
+                                            {fate === 'kept' && <span className="whitespace-nowrap text-dim">只收下</span>}
+                                            <span className="max-w-[12em] truncate text-dim">{nameOf(log.endpointId)}</span>
+                                            <span className="w-[7.5em] text-right whitespace-nowrap text-dim max-[899px]:w-auto">{when(log.createdAt)}</span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+                    <div className="actions">
+                        {data.pages > 1 && (
+                            <>
+                                <button type="button" className="pill" disabled={page <= 1} onClick={() => go({ page: page > 2 ? String(page - 1) : '' })}>上一頁</button>
+                                <button type="button" className="pill" disabled={page >= data.pages} onClick={() => go({ page: String(page + 1) })}>下一頁</button>
+                                <span className="mr-4 text-dim">第 {page} 頁，共 {data.pages} 頁</span>
+                            </>
+                        )}
+                        {data.total > 0 && <button type="button" className="pill pill-red" onClick={() => setAsking(true)}>刪除這 {data.total} 則</button>}
+                        {note}
+                    </div>
+                    <Ask open={asking} question={`刪除這 ${data.total} 則紀錄？`} yes="刪除" onYes={removeAll} onClose={() => setAsking(false)} />
+                </>
+            )}
+        </main>
     );
 }

@@ -1,354 +1,167 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { changePassword } from '@/lib/api';
-import { fetchOpenAIModels, fetchGeminiModels, type ModelInfo } from '@/lib/ai-models';
-import { toast } from 'sonner';
-import { Server, Link2, Lock, Sparkles, Eye, EyeOff, RefreshCw, Loader2 } from 'lucide-react';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { fetchGeminiModels, fetchOpenAIModels, type ModelInfo } from '@/lib/ai-models';
+import { useAuth } from '@/lib/auth-context';
+import { hookUrl } from '@/lib/browser';
+import { reason } from '@/lib/words';
+import { Choice, CopyButton, Secret, Setting, Top, useNote } from '@/components/ui';
+
+type Provider = 'openai' | 'gemini';
+
+const PROVIDERS: Array<{ value: Provider; name: string }> = [
+    { value: 'openai', name: 'OpenAI 相容' },
+    { value: 'gemini', name: 'Google Gemini' },
+];
+
+const DEFAULTS = {
+    openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-1.5-flash' },
+};
+
+function Section({ name, children }: { name: string; children: ReactNode }) {
+    return (
+        <section className="grid gap-x-16 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
+            <h2 className="text-title leading-[1.1] tracking-[-.035em]">{name}</h2>
+            <div className="lg:pt-3">{children}</div>
+        </section>
+    );
+}
 
 export default function SettingsPage() {
-    const [currentPassword, setCurrentPassword] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
+    const { logout } = useAuth();
+    return (
+        <main className="screen">
+            <Top />
+            <div className="grid content-start gap-20 py-16">
+                <AiSettings />
+                <Password />
+                <Section name="接收網址">
+                    <p className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-line wrap-anywhere">
+                        <span>{hookUrl('')}<wbr /><span className="inline-block text-dim">網址名稱</span></span>
+                        <CopyButton text={window.location.origin} className="word text-base">複製主機網址</CopyButton>
+                    </p>
+                </Section>
+            </div>
+            <div className="actions">
+                <button type="button" className="pill" onClick={logout}>登出</button>
+            </div>
+        </main>
+    );
+}
 
-    // AI Settings
-    const [aiProvider, setAiProvider] = useState('openai');
-    const [aiApiKey, setAiApiKey] = useState('');
-    const [aiBaseUrl, setAiBaseUrl] = useState('');
-    const [aiModel, setAiModel] = useState('');
-    const [showApiKey, setShowApiKey] = useState(false);
-    const [availableModels, setAvailableModels] = useState<ModelInfo[]>([]);
-    const [isFetchingModels, setIsFetchingModels] = useState(false);
+/** The key stays in this browser. */
+function AiSettings() {
+    const [provider, setProvider] = useState<Provider>(() => (localStorage.getItem('ai_provider') === 'gemini' ? 'gemini' : 'openai'));
+    const [apiKey, setApiKey] = useState(() => localStorage.getItem('ai_api_key') ?? '');
+    const [baseUrl, setBaseUrl] = useState(() => localStorage.getItem('ai_base_url') ?? '');
+    const [model, setModel] = useState(() => localStorage.getItem('ai_model') ?? '');
+    const [models, setModels] = useState<ModelInfo[]>([]);
+    const [looking, setLooking] = useState(false);
+    const { note, done, fail, clear } = useNote();
 
-    // Load AI settings from localStorage
+    const look = useCallback(async () => {
+        const found = await (provider === 'gemini' ? fetchGeminiModels : fetchOpenAIModels)(apiKey, baseUrl || undefined);
+        setModels(found);
+        return found.length;
+    }, [provider, apiKey, baseUrl]);
+
+    // The list of models follows the key, once typing has paused.
     useEffect(() => {
-        const savedProvider = localStorage.getItem('ai_provider');
-        const savedApiKey = localStorage.getItem('ai_api_key');
-        const savedBaseUrl = localStorage.getItem('ai_base_url');
-        const savedModel = localStorage.getItem('ai_model');
-        if (savedProvider) setAiProvider(savedProvider);
-        if (savedApiKey) setAiApiKey(savedApiKey);
-        if (savedBaseUrl) setAiBaseUrl(savedBaseUrl);
-        if (savedModel) setAiModel(savedModel);
-    }, []);
-
-    // Auto-fetch models when API key or base URL changes
-    useEffect(() => {
-        if (!aiApiKey) {
-            setAvailableModels([]);
-            return;
-        }
-
-        const timer = setTimeout(() => {
-            fetchModelsQuietly();
-        }, 500); // Debounce 500ms
-
+        const timer = setTimeout(() => (apiKey ? void look() : setModels([])), 500);
         return () => clearTimeout(timer);
-    }, [aiApiKey, aiBaseUrl, aiProvider]);
+    }, [apiKey, look]);
 
-    async function fetchModelsQuietly() {
-        if (!aiApiKey) return;
-        setIsFetchingModels(true);
-        try {
-            let models: ModelInfo[] = [];
-            if (aiProvider === 'openai') {
-                models = await fetchOpenAIModels(aiApiKey, aiBaseUrl || undefined);
-            } else if (aiProvider === 'gemini') {
-                models = await fetchGeminiModels(aiApiKey, aiBaseUrl || undefined);
-            }
-            if (models.length > 0) {
-                setAvailableModels(models);
-            }
-        } catch {
-            // Silent fail for auto-fetch
-        }
-        setIsFetchingModels(false);
+    async function lookNow() {
+        setLooking(true);
+        clear();
+        const count = await look();
+        setLooking(false);
+        if (count > 0) done(`找到 ${count} 個模型`);
+        else fail('沒有找到模型，看看金鑰和網址對不對');
     }
 
-    function handleSaveAiSettings() {
-        localStorage.setItem('ai_provider', aiProvider);
-        localStorage.setItem('ai_api_key', aiApiKey);
-        localStorage.setItem('ai_base_url', aiBaseUrl);
-        localStorage.setItem('ai_model', aiModel);
-        toast.success('AI settings saved!');
+    function save() {
+        localStorage.setItem('ai_provider', provider);
+        localStorage.setItem('ai_api_key', apiKey);
+        localStorage.setItem('ai_base_url', baseUrl);
+        localStorage.setItem('ai_model', model);
+        done('已儲存在這個瀏覽器');
     }
 
-    async function handleFetchModels() {
-        if (!aiApiKey) {
-            toast.error('Please enter an API key first');
-            return;
-        }
-        setIsFetchingModels(true);
-        try {
-            let models: ModelInfo[] = [];
-            if (aiProvider === 'openai') {
-                models = await fetchOpenAIModels(aiApiKey, aiBaseUrl || undefined);
-            } else if (aiProvider === 'gemini') {
-                models = await fetchGeminiModels(aiApiKey, aiBaseUrl || undefined);
-            }
-            if (models.length > 0) {
-                setAvailableModels(models);
-                toast.success(`Found ${models.length} models`);
-            } else {
-                toast.error('No models found or failed to fetch');
-            }
-        } catch {
-            toast.error('Failed to fetch models');
-        }
-        setIsFetchingModels(false);
-    }
-
-    async function handleChangePassword(e: React.FormEvent) {
-        e.preventDefault();
-
-        if (newPassword !== confirmPassword) {
-            toast.error('密碼不符', { description: '新密碼與確認密碼不一致，請再檢查一次。' });
-            return;
-        }
-
-        if (newPassword.length < 6) {
-            toast.error('密碼長度不足', { description: '為了您的帳戶安全，新密碼長度至少需要 6 個字元。' });
-            return;
-        }
-
-        setIsLoading(true);
-        const res = await changePassword(currentPassword, newPassword);
-        setIsLoading(false);
-
-        if (res.success) {
-            toast.success('密碼已成功變更！');
-            setCurrentPassword('');
-            setNewPassword('');
-            setConfirmPassword('');
-        } else {
-            toast.error(res.error || 'Failed to change password');
-        }
-    }
-
-    const apiBase = typeof window !== 'undefined' ? window.location.origin : '';
+    const known = models.some((candidate) => candidate.id === model);
 
     return (
-        <div className="space-y-8">
-            <div>
-                <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-                <p className="text-muted-foreground mt-1">Manage your account and preferences</p>
+        <Section name="AI">
+            <Choice label="AI 服務" className="mb-4 text-line" options={PROVIDERS} value={provider} onChange={(value) => { clear(); setModels([]); setProvider(value); }} />
+            <Setting name="金鑰">{(id) => <Secret id={id} value={apiKey} onChange={setApiKey} />}</Setting>
+            <Setting name="網址">
+                {(id) => <input id={id} type="url" className="entry" placeholder={DEFAULTS[provider].baseUrl} value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />}
+            </Setting>
+            <Setting
+                name="模型"
+                action={models.length > 0
+                    ? <button type="button" className="word" onClick={() => { setModels([]); setModel(''); }}>自己打</button>
+                    : apiKey && <button type="button" className="word" disabled={looking} onClick={lookNow}>{looking ? '找模型中' : '找模型'}</button>}
+            >
+                {(id) => (models.length > 0 ? (
+                    <select id={id} className="entry" value={model} onChange={(event) => setModel(event.target.value)}>
+                        <option value="">預設，{DEFAULTS[provider].model}</option>
+                        {model && !known && <option value={model}>{model}</option>}
+                        {models.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+                    </select>
+                ) : (
+                    <input id={id} className="entry" placeholder={DEFAULTS[provider].model} value={model} onChange={(event) => setModel(event.target.value)} />
+                ))}
+            </Setting>
+            <div className="actions mt-6">
+                <button type="button" className="pill pill-white" onClick={save}>儲存</button>
+                {note}
             </div>
+        </Section>
+    );
+}
 
-            {/* API Info */}
-            <Card className="border-border bg-card/30">
-                <CardHeader>
-                    <CardTitle className="text-foreground flex items-center gap-2">
-                        <Server className="w-5 h-5 text-primary" />
-                        API Information
-                    </CardTitle>
-                    <CardDescription>Connection details for your webhook relay</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div>
-                        <Label className="text-muted-foreground">API Base URL</Label>
-                        <div className="mt-1 p-3 bg-background rounded-lg font-mono text-sm text-foreground flex items-center gap-2">
-                            <Server className="w-4 h-4 text-muted-foreground" />
-                            {apiBase}
-                        </div>
-                    </div>
-                    <div>
-                        <Label className="text-muted-foreground">Webhook Endpoint Format</Label>
-                        <div className="mt-1 p-3 bg-background rounded-lg font-mono text-sm text-foreground flex items-center gap-2">
-                            <Link2 className="w-4 h-4 text-muted-foreground" />
-                            {apiBase}/hook/{'<slug>'}
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+function Password() {
+    const [current, setCurrent] = useState('');
+    const [next, setNext] = useState('');
+    const [again, setAgain] = useState('');
+    const [saving, setSaving] = useState(false);
+    const { note, done, fail, clear } = useNote();
 
-            {/* AI Settings */}
-            <Card className="border-border bg-card/30">
-                <CardHeader>
-                    <CardTitle className="text-foreground flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-primary" />
-                        AI Template Generation
-                    </CardTitle>
-                    <CardDescription>Configure AI to automatically generate Discord embed templates</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 max-w-lg">
-                    <div className="space-y-2">
-                        <Label>AI Provider</Label>
-                        <Select value={aiProvider} onValueChange={setAiProvider}>
-                            <SelectTrigger className="bg-input border-border">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="openai">OpenAI Compatible</SelectItem>
-                                <SelectItem value="gemini">Google Gemini</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>API Key</Label>
-                        <div className="flex gap-2">
-                            <div className="relative flex-1">
-                                <Input
-                                    type={showApiKey ? 'text' : 'password'}
-                                    placeholder={aiProvider === 'openai' ? 'sk-...' : 'AIza...'}
-                                    value={aiApiKey}
-                                    onChange={(e) => setAiApiKey(e.target.value)}
-                                    className="bg-input border-border pr-10"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowApiKey(!showApiKey)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                >
-                                    {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="grid gap-4">
-                        <div className="space-y-2">
-                            <Label>Base URL (optional)</Label>
-                            <Input
-                                placeholder={aiProvider === 'openai' ? 'https://api.openai.com/v1' : 'https://generativelanguage.googleapis.com/v1beta'}
-                                value={aiBaseUrl}
-                                onChange={(e) => setAiBaseUrl(e.target.value)}
-                                className="bg-input border-border"
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Leave empty for default. Use custom URL for proxies or alternative endpoints.
-                            </p>
-                        </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label>Model</Label>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={handleFetchModels}
-                                    disabled={isFetchingModels || !aiApiKey}
-                                    className="text-primary hover:text-primary/80 h-auto py-1 px-2"
-                                >
-                                    {isFetchingModels ? (
-                                        <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                                    ) : (
-                                        <RefreshCw className="w-3 h-3 mr-1" />
-                                    )}
-                                    Fetch Models
-                                </Button>
-                            </div>
-                            {availableModels.length > 0 ? (
-                                <Select value={aiModel} onValueChange={setAiModel}>
-                                    <SelectTrigger className="bg-input border-border">
-                                        <SelectValue placeholder="Select a model..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {availableModels.map((model) => (
-                                            <SelectItem key={model.id} value={model.id}>
-                                                {model.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            ) : (
-                                <Input
-                                    placeholder={aiProvider === 'openai' ? 'gpt-4o-mini' : 'gemini-1.5-flash'}
-                                    value={aiModel}
-                                    onChange={(e) => setAiModel(e.target.value)}
-                                    className="bg-input border-border"
-                                />
-                            )}
-                            <p className="text-xs text-muted-foreground">
-                                {availableModels.length > 0
-                                    ? 'Select from fetched models or clear to type manually'
-                                    : 'Click "Fetch Models" or type manually. Leave empty for default.'}
-                            </p>
-                            {availableModels.length > 0 && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => { setAvailableModels([]); setAiModel(''); }}
-                                    className="text-muted-foreground hover:text-foreground h-auto py-1 px-2 text-xs"
-                                >
-                                    Clear list & type manually
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                    <Button
-                        onClick={handleSaveAiSettings}
-                        className=""
-                    >
-                        Save AI Settings
-                    </Button>
-                </CardContent>
-            </Card>
+    async function submit(event: React.FormEvent) {
+        event.preventDefault();
+        if (next.length < 6) return fail('新密碼至少要 6 個字');
+        if (next !== again) return fail('兩次打的新密碼不一樣');
+        setSaving(true);
+        clear();
+        const res = await changePassword(current, next);
+        setSaving(false);
+        if (!res.success) return fail(`沒有換：${reason(res.error)}`);
+        setCurrent('');
+        setNext('');
+        setAgain('');
+        done('密碼換好了');
+    }
 
-            {/* Change Password */}
-            <Card className="border-border bg-card/30">
-                <CardHeader>
-                    <CardTitle className="text-foreground flex items-center gap-2">
-                        <Lock className="w-5 h-5 text-primary" />
-                        Change Password
-                    </CardTitle>
-                    <CardDescription>Update your admin password</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
-                        <div className="space-y-2">
-                            <Label htmlFor="currentPassword">Current Password</Label>
-                            <Input
-                                id="currentPassword"
-                                type="password"
-                                value={currentPassword}
-                                onChange={(e) => setCurrentPassword(e.target.value)}
-                                className="bg-input border-border"
-                                required
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="newPassword">New Password</Label>
-                            <Input
-                                id="newPassword"
-                                type="password"
-                                value={newPassword}
-                                onChange={(e) => setNewPassword(e.target.value)}
-                                className="bg-input border-border"
-                                required
-                                minLength={6}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                            <Input
-                                id="confirmPassword"
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="bg-input border-border"
-                                required
-                            />
-                        </div>
-                        <Button
-                            type="submit"
-                            disabled={isLoading}
-                            className=""
-                        >
-                            {isLoading ? 'Changing...' : 'Change Password'}
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-        </div>
+    const field = (name: string, autoComplete: string, value: string, onChange: (value: string) => void) => (
+        <Setting name={name}>
+            {(id) => <input id={id} required type="password" autoComplete={autoComplete} className="entry" value={value} onChange={(event) => { clear(); onChange(event.target.value); }} />}
+        </Setting>
+    );
+
+    return (
+        <Section name="密碼">
+            <form onSubmit={submit}>
+                {field('目前的密碼', 'current-password', current, setCurrent)}
+                {field('新密碼', 'new-password', next, setNext)}
+                {field('再打一次', 'new-password', again, setAgain)}
+                <div className="actions mt-6">
+                    <button type="submit" className="pill" disabled={saving}>換密碼</button>
+                    {note}
+                </div>
+            </form>
+        </Section>
     );
 }
